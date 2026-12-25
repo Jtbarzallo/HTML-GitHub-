@@ -20,7 +20,7 @@ async def main():
        d.remove();return mal}""",[nombres,W,H]); print(W,H,'problemas:',bad)
     await g.evaluate("datos.ancho=50;datos.alto=25;medidas()")
     await g.fill('#texto',"BATAN SHOPPING 80 CAJAS\nQUICENTRO SHOPPING SUR 7 CAJAS"); await g.click('#imprimir')
-    await g.pdf(path='/tmp/e.pdf',prefer_css_page_size=True)
+    await g.pdf(path='/tmp/e.pdf',width='50mm',height='25mm')
     print(subprocess.run("pdfinfo /tmp/e.pdf|grep -E 'Pages|size'; pdftotext /tmp/e.pdf - |grep -xE '[0-9]+'|tr '\\n' ' '",shell=True,capture_output=True,text=True).stdout)
     async with g.expect_download() as d: await g.evaluate("dispatchEvent(new Event('afterprint'))")
     await (await d.value).save_as('/tmp/r.json')

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Etiquetas JAT</title>
-<style id="hoja">@page{size:50mm 25mm;margin:0}</style>
+<style>@page{margin:0}</style>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#eef3f1;color:#14211d;font:19px/1.45 "Segoe UI",Arial,sans-serif}
@@ -64,10 +64,11 @@ footer strong{font-size:26px}footer b{color:#17804c}
 <g fill="#111"><text x="66" y="52">Destino</text><text x="66" y="120">Tamaño del papel</text><text x="66" y="188">Márgenes</text><text x="66" y="256">Escala</text></g>
 <g fill="#111" font-weight="700"><text x="306" y="52">Su impresora Zebra</text><text x="306" y="120" id="papelAyuda"></text><text x="306" y="188">Ninguno</text><text x="306" y="256">100 (personalizada)</text></g>
 </svg>
-<p>Los puntos 2, 3 y 4 están en "Más opciones de configuración".</p></details>
+<p>Los puntos 2, 3 y 4 están en "Más ajustes" o "Más opciones de configuración". Antes de imprimir, mire el dibujo de esa ventana: el nombre debe estar arriba y el número abajo, completos. Si no se ve así, no imprima.</p></details>
 
 <details><summary>Tamaño de la etiqueta y respaldo</summary>
-<div class="medidas"><div><label for="ancho">Ancho (mm)</label><input id="ancho" type="number" min="20" max="200" step="0.5"></div><div><label for="alto">Alto (mm)</label><input id="alto" type="number" min="10" max="200" step="0.5"></div></div>
+<div class="medidas"><div><label for="ancho">Ancho (mm)</label><input id="ancho" type="number" min="20" max="200" step="0.5"></div><div><label for="alto">Alto (mm)</label><input id="alto" type="number" min="10" max="200" step="0.5"></div><div><label for="subir">Subir (mm)</label><input id="subir" type="number" min="-15" max="15" step="0.5"></div></div>
+<p>Subir sirve si la letra sale muy abajo en el papel: ponga cuántos milímetros quiere subirla. Para bajarla, use un número con menos, como -2.</p>
 <p class="mal" id="errMedida" aria-live="polite"></p>
 <p>El respaldo es un archivo con sus pedidos y medidas, por si se borran los datos del navegador. Se guarda solo en Descargas la primera vez que imprime cada día.</p>
 <button id="guardar">Guardar respaldo ahora</button> <button id="restaurar">Recuperar un respaldo</button><input type="file" id="archivo" accept=".json" hidden></details>
@@ -83,11 +84,11 @@ const SELLO=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs
 $('sello').innerHTML=SELLO;
 document.head.insertAdjacentHTML('beforeend',`<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(SELLO)}">`);
 
-let datos={ancho:50,alto:25,historial:[],respaldo:''};
+let datos={ancho:50,alto:25,subir:0,historial:[],respaldo:''};
 const medidaOk=(v,min)=>Number.isFinite(v)&&v>=min&&v<=200;
 function cargar(d){
   if(!d||typeof d!=='object'||!Array.isArray(d.historial))throw Error('archivo');
-  datos={ancho:medidaOk(d.ancho,20)?d.ancho:50,alto:medidaOk(d.alto,10)?d.alto:25,respaldo:String(d.respaldo||''),
+  datos={ancho:medidaOk(d.ancho,20)?d.ancho:50,alto:medidaOk(d.alto,10)?d.alto:25,subir:Math.abs(+d.subir)<=15?+d.subir:0,respaldo:String(d.respaldo||''),
     historial:d.historial.filter(h=>h&&typeof h.t==='string').slice(0,40).map(h=>({t:h.t.slice(0,3000),f:String(h.f||'')}))};
 }
 try{const g=localStorage.getItem(CLAVE);if(g)cargar(JSON.parse(g))}catch(e){}
@@ -124,16 +125,16 @@ function acomodar(nombre,cabe){
   return mejor;
 }
 function escribir(t,x,y,tam,ancho){return`<text x="${x.toFixed(2)}" y="${(y+tam*.358).toFixed(2)}" font-size="${tam.toFixed(2)}" textLength="${ancho.toFixed(2)}" lengthAdjust="spacingAndGlyphs">${esc(t)}</text>`}
-function etiqueta(nombre,nums){
+function etiqueta(nombre,nums,subir=0){
   const W=datos.ancho,H=datos.alto,k=Math.min(W/50,H/25),mitad=W/2/k,cabe=mitad-2.4,a=acomodar(nombre,cabe);
   const paso=a.lineas.length===3?3.7:5.1,cy=7.35,ox=k,oy=(H-25*k)/2;
   let s='';
   nums.forEach((n,i)=>{if(n==null)return;const x=mitad*(i+.5);
     a.lineas.forEach((l,j)=>s+=escribir(l,x,cy+(j-(a.lineas.length-1)/2)*paso,a.tam,largo(l)*a.tam*a.forma));
     const w=largo(String(n))*8;s+=escribir(String(n),x,17.3,8,Math.min(w*.85,cabe));});
-  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:${W}mm;height:${H}mm" role="img" aria-label="${esc(nombre)} ${nums.filter(n=>n!=null).join(' y ')}"><g transform="translate(0 ${oy}) scale(${ox})" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle" fill="#000">${s}</g></svg>`;
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:${W}mm;height:${H-.5}mm" preserveAspectRatio="xMidYMin slice" role="img" aria-label="${esc(nombre)} ${nums.filter(n=>n!=null).join(' y ')}"><g transform="translate(0 ${oy-subir}) scale(${ox})" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle" fill="#000">${s}</g></svg>`;
 }
-function hojas({nombre,desde,hasta}){const r=[];for(let n=desde;n<=hasta;n+=2)r.push([n,n<hasta?n+1:null]);return r.map(x=>etiqueta(nombre,x))}
+function hojas({nombre,desde,hasta}){const r=[];for(let n=desde;n<=hasta;n+=2)r.push([n,n<hasta?n+1:null]);return r.map(x=>etiqueta(nombre,x,datos.subir))}
 const pedidos=()=>$('texto').value.split('\n').filter(l=>l.trim()).map(leer);
 
 function ver(){
@@ -151,7 +152,7 @@ function verHistorial(){
     const n=document.createElement('strong');n.textContent=h.t.replace(/\n/g,' · ');const q=document.createElement('div');q.className='nota';q.style.margin=0;q.textContent=h.f;
     d.append(n,q);b.textContent='Usar otra vez';b.onclick=()=>{$('texto').value=h.t;ver();$('texto').focus();scrollTo(0,0)};f.append(d,b);c.append(f)});
 }
-function medidas(){$('ancho').value=datos.ancho;$('alto').value=datos.alto;$('hoja').textContent=`@page{size:${datos.ancho}mm ${datos.alto}mm;margin:0}`;$('papelAyuda').textContent=`${datos.ancho} x ${datos.alto} mm`}
+function medidas(){$('ancho').value=datos.ancho;$('alto').value=datos.alto;$('subir').value=datos.subir;$('papelAyuda').textContent=`${datos.ancho} x ${datos.alto} mm`}
 function respaldar(){
   datos.respaldo=new Date().toLocaleDateString('es-EC');salvar();
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(datos,null,1)],{type:'application/json'}));a.download='Respaldo Etiquetas JAT.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
@@ -168,9 +169,9 @@ $('imprimir').onclick=()=>{
   salvar();verHistorial();window.print();
 };
 addEventListener('afterprint',()=>{$('papel').textContent='';if(datos.historial.length&&datos.respaldo!==new Date().toLocaleDateString('es-EC'))respaldar()});
-$('ancho').onchange=$('alto').onchange=()=>{const w=parseFloat($('ancho').value),h=parseFloat($('alto').value);
-  if(!medidaOk(w,20)||!medidaOk(h,10)){$('errMedida').textContent='Revise la medida: ancho de 20 a 200 y alto de 10 a 200 milímetros.';return}
-  $('errMedida').textContent='';datos.ancho=w;datos.alto=h;salvar();medidas();ver()};
+$('ancho').onchange=$('alto').onchange=$('subir').onchange=()=>{const u=parseFloat($('subir').value||0),w=parseFloat($('ancho').value),h=parseFloat($('alto').value);
+  if(!medidaOk(w,20)||!medidaOk(h,10)||!(Math.abs(u)<=15)){$('errMedida').textContent='Revise la medida: ancho de 20 a 200, alto de 10 a 200 y subir de -15 a 15 milímetros.';return}
+  $('errMedida').textContent='';datos.ancho=w;datos.alto=h;datos.subir=u;salvar();medidas();ver()};
 $('guardar').onclick=respaldar;$('restaurar').onclick=()=>$('archivo').click();
 $('archivo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const antes=datos;
   try{cargar(JSON.parse(await f.text()));salvar();medidas();ver();verHistorial();$('errMedida').textContent='';alert('Listo. Se recuperaron sus pedidos y medidas.')}catch(x){datos=antes;alert('Ese archivo no es un respaldo de Etiquetas JAT. No se cambió nada.')}};

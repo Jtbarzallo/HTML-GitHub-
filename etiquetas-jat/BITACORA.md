@@ -10,3 +10,10 @@ Reglas fijas: todo con respaldo, código liviano, revisar MEJORAS.md antes de ca
 - Respaldo: archivo JSON en Descargas, una vez al día al imprimir, y botón para recuperarlo.
 - Sello de cera azul (trabajo) con etiqueta cromada, y firma JanOceans.
 - Pruebas (prueba.py): 15 formas de escribir, 10 nombres en 4 tamaños, impresión a PDF de 87 cajas y respaldo. Falta probar en la Zebra real.
+
+## 25 dic 2026: corregido el corrido hacia abajo (primera prueba en la Zebra)
+- Falla: MONAY salía unos 11 mm más abajo y el número se perdía. En la pantalla se veía bien.
+- Causa probable, reproducida en PDF con papel de 48 mm de alto: el papel de la impresora está configurado más grande que la etiqueta y el navegador centraba el dibujo en él.
+- Arreglo: el dibujo empieza siempre en la esquina de arriba, sin importar el papel. Probado con 4 tamaños de papel.
+- Nuevo ajuste "Subir (mm)", incluido en el respaldo.
+- Falta confirmar en la Zebra. Jorge imprime desde Edge.
