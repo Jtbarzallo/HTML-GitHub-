@@ -132,7 +132,7 @@ function etiqueta(nombre,nums,subir=0){
   nums.forEach((n,i)=>{if(n==null)return;const x=mitad*(i+.5);
     a.lineas.forEach((l,j)=>s+=escribir(l,x,cy+(j-(a.lineas.length-1)/2)*paso,a.tam,largo(l)*a.tam*a.forma));
     const w=largo(String(n))*8;s+=escribir(String(n),x,17.3,8,Math.min(w*.85,cabe));});
-  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:${W}mm;height:${H-.5}mm" preserveAspectRatio="xMidYMin slice" role="img" aria-label="${esc(nombre)} ${nums.filter(n=>n!=null).join(' y ')}"><g transform="translate(0 ${oy-subir}) scale(${ox})" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle" fill="#000">${s}</g></svg>`;
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:${W}mm;height:${H-.5}mm;margin-left:calc((100% - ${W}mm)/2)" preserveAspectRatio="xMidYMin slice" role="img" aria-label="${esc(nombre)} ${nums.filter(n=>n!=null).join(' y ')}"><g transform="translate(0 ${oy-subir}) scale(${ox})" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle" fill="#000">${s}</g></svg>`;
 }
 function hojas({nombre,desde,hasta}){const r=[];for(let n=desde;n<=hasta;n+=2)r.push([n,n<hasta?n+1:null]);return r.map(x=>etiqueta(nombre,x,datos.subir))}
 const pedidos=()=>$('texto').value.split('\n').filter(l=>l.trim()).map(leer);

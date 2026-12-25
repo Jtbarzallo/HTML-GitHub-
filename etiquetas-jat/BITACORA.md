@@ -17,3 +17,8 @@ Reglas fijas: todo con respaldo, código liviano, revisar MEJORAS.md antes de ca
 - Arreglo: el dibujo empieza siempre en la esquina de arriba, sin importar el papel. Probado con 4 tamaños de papel.
 - Nuevo ajuste "Subir (mm)", incluido en el respaldo.
 - Falta confirmar en la Zebra. Jorge imprime desde Edge.
+
+## 25 dic 2026: corregida la mitad izquierda perdida (segunda prueba en la Zebra)
+- Falla: solo salían 2, 4 y 6, en el lado izquierdo; la mitad con 1, 3 y 5 caía fuera de la etiqueta.
+- Causa probable, calculada de la foto: el papel configurado mide unos 102 mm de ancho y el rollo pasa por el centro de la impresora.
+- Arreglo: centrado a lo ancho y pegado arriba a lo alto. No volver a pegarlo a la izquierda.
