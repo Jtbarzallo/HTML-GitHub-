@@ -22,3 +22,10 @@ Reglas fijas: todo con respaldo, código liviano, revisar MEJORAS.md antes de ca
 - Falla: solo salían 2, 4 y 6, en el lado izquierdo; la mitad con 1, 3 y 5 caía fuera de la etiqueta.
 - Causa probable, calculada de la foto: el papel configurado mide unos 102 mm de ancho y el rollo pasa por el centro de la impresora.
 - Arreglo: centrado a lo ancho y pegado arriba a lo alto. No volver a pegarlo a la izquierda.
+
+## 25 dic 2026: imprimir más siguiendo la numeración
+- Jorge confirmó que ya imprime bien en la Zebra.
+- Uso real: calcula las cajas a ojo, no sabe el total. Si le faltan, necesita imprimir más sin repetir números.
+- Nuevo: sección "¿Le faltaron etiquetas?" con el último número de cada local, y también se puede escribir "BATAN SHOPPING 10 MÁS".
+- El último número se puede corregir a mano, reponer etiquetas dañadas no lo cambia, y un pedido nuevo empieza otra vez desde el 1. Va en el respaldo.
+- Pruebas: prueba_mas.py (18 casos) y prueba.py.

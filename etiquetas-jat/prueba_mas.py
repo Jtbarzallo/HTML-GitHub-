@@ -1,0 +1,30 @@
+import os,json
+from playwright.sync_api import sync_playwright as P
+U='file://'+os.path.abspath('index.html')
+with P() as p:
+  b=p.chromium.launch();c=b.new_context(viewport={'width':1000,'height':1100});c.add_init_script("window.print=()=>{window.n=document.querySelectorAll('#papel svg').length}")
+  g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)));g.goto(U)
+  T=lambda:g.input_value('#texto')
+  def imp(t):
+    g.fill('#texto',t);g.click('#imprimir');return T(),g.evaluate("JSON.stringify(datos.ultimos)")
+  def es(a,q): print('bien' if a else 'MAL',q)
+  es(g.locator('#mas').is_hidden(),'sin pedidos no aparece')
+  g.fill('#texto','BATAN 10 MAS');es('Todavía no hay' in g.inner_text('#vista'),'más sin pedido previo avisa')
+  imp('BATAN SHOPPING 80 CAJAS')
+  es(g.input_value('#h0')=='80','recuerda 80')
+  g.click('.mas button');es(T()=='BATAN SHOPPING DEL 81 AL 90','botón: '+T())
+  if __name__=='__main__' and os.path.isdir('/tmp'): g.screenshot(path='/tmp/mas.png',full_page=True)
+  g.click('#imprimir');es(g.input_value('#h0')=='90' and g.evaluate('n')==5,'queda en 90, 5 etiquetas')
+  es(imp('batan shopping 5 más')[0]=='BATAN SHOPPING DEL 91 AL 95','texto MÁS se fija en 91 a 95')
+  g.click('#imprimir');es(g.input_value('#h0')=='95','repetir impresión no avanza la numeración')
+  imp('BATAN SHOPPING DEL 15 AL 20');es(g.input_value('#h0')=='95','reponer dañadas no baja el último')
+  imp('MONAY 7\nBATAN SHOPPING 3 cajas mas');es(json.loads(g.evaluate("JSON.stringify(datos.ultimos)"))==[{'n':'BATAN SHOPPING','h':98},{'n':'MONAY','h':7}],'dos locales')
+  imp('BATAN SHOPPING 40');es(g.input_value('#h0')=='40','pedido nuevo empieza otra vez')
+  g.fill('#h0','33');g.fill('#c0','4');g.click('.mas button');es(T()=='BATAN SHOPPING DEL 34 AL 37','último corregido a mano')
+  for v in('0','','2.5'):
+    g.fill('#c0',v);g.click('.mas button');es(g.inner_text('#errMas')!='','cantidad mala: '+repr(v))
+  g.fill('#texto','BATAN SHOPPING 0 MAS');es('1 o más' in g.inner_text('#vista'),'0 más avisa')
+  g.reload();es(g.input_value('#h0')=='40','se guarda al cerrar')
+  g.evaluate("localStorage.setItem('etiquetas-jat',JSON.stringify({ancho:50,alto:25,historial:[{t:'BATAN SHOPPING DEL 7 AL 9',f:''},{t:'MONAY 5\\nBATAN SHOPPING 6',f:''}]}))");g.reload()
+  es(g.evaluate("JSON.stringify(datos.ultimos)")=='[{"n":"BATAN SHOPPING","h":9},{"n":"MONAY","h":5}]','datos de la versión anterior')
+  es(not er,'sin errores '+str(er))

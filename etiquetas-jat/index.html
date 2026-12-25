@@ -27,6 +27,7 @@ button{font:inherit;font-weight:700;padding:12px 18px;border:2px solid #17633f;b
 .vistas svg{display:block;width:100%;border:1px solid #6d827a;border-radius:12px;background:#fff}
 figcaption{font-size:17px;color:#47584f}
 .fila{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid #dde6e2;padding:10px 0}
+.mas{border-top:1px solid #dde6e2;padding:14px 0}.mas strong{font-size:22px}.mas form{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-top:8px}.mas form>*{flex:1 1 190px}.mas input{font-size:24px;font-weight:700}
 .medidas{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}.medidas div{flex:1 1 180px}
 summary{font-weight:700;cursor:pointer;font-size:21px}details>*+*{margin-top:14px}
 footer{text-align:center;padding:4px 0 24px}footer svg{width:100%;height:46px;display:block}
@@ -46,11 +47,13 @@ footer strong{font-size:26px}footer b{color:#17804c}
 <section>
  <label for="texto">¿Qué etiquetas necesita?</label>
  <textarea id="texto" placeholder="BATAN SHOPPING 80 CAJAS" autofocus spellcheck="false"></textarea>
- <p class="nota">Un local por línea. Para repetir solo algunas: <strong>BATAN SHOPPING DEL 15 AL 20</strong></p>
+ <p class="nota">Un local por línea. Para repetir solo algunas: <strong>BATAN SHOPPING DEL 15 AL 20</strong>. Para seguir la numeración: <strong>BATAN SHOPPING 10 MÁS</strong></p>
 </section>
 
 <section aria-live="polite"><h2>Así van a salir</h2><div id="vista"></div></section>
 <section><button id="imprimir">Imprimir</button><p class="nota" id="aviso" aria-live="polite"></p></section>
+
+<section id="mas" hidden><h2>¿Le faltaron etiquetas?</h2><p class="nota">Sirve para imprimir más y seguir la numeración, sin empezar otra vez desde el 1.</p><div id="locales"></div><p class="mal" id="errMas" aria-live="polite"></p></section>
 
 <section><h2>Últimos pedidos</h2><p class="nota">Sirve para volver a usar un pedido sin escribirlo otra vez.</p><div id="historial"></div></section>
 
@@ -84,19 +87,29 @@ const SELLO=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs
 $('sello').innerHTML=SELLO;
 document.head.insertAdjacentHTML('beforeend',`<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(SELLO)}">`);
 
-let datos={ancho:50,alto:25,subir:0,historial:[],respaldo:''};
+let datos={ancho:50,alto:25,subir:0,historial:[],ultimos:[],respaldo:''};
 const medidaOk=(v,min)=>Number.isFinite(v)&&v>=min&&v<=200;
 function cargar(d){
   if(!d||typeof d!=='object'||!Array.isArray(d.historial))throw Error('archivo');
   datos={ancho:medidaOk(d.ancho,20)?d.ancho:50,alto:medidaOk(d.alto,10)?d.alto:25,subir:Math.abs(+d.subir)<=15?+d.subir:0,respaldo:String(d.respaldo||''),
-    historial:d.historial.filter(h=>h&&typeof h.t==='string').slice(0,40).map(h=>({t:h.t.slice(0,3000),f:String(h.f||'')}))};
+    historial:d.historial.filter(h=>h&&typeof h.t==='string').slice(0,40).map(h=>({t:h.t.slice(0,3000),f:String(h.f||'')})),
+    ultimos:Array.isArray(d.ultimos)?d.ultimos.filter(u=>u&&typeof u.n==='string'&&Number.isInteger(u.h)&&u.h>0&&u.h<=99999).slice(0,40).map(u=>({n:u.n.slice(0,300),h:u.h})):[]};
+  if(!Array.isArray(d.ultimos))[...datos.historial].reverse().forEach(h=>h.t.split('\n').map(leer).forEach(anotar));
 }
 try{const g=localStorage.getItem(CLAVE);if(g)cargar(JSON.parse(g))}catch(e){}
 function salvar(){try{localStorage.setItem(CLAVE,JSON.stringify(datos))}catch(e){}}
 
+function anotar(p){
+  if(p.error)return;const u=datos.ultimos.find(u=>u.n===p.nombre);
+  datos.ultimos=[{n:p.nombre,h:p.parte&&u?Math.max(u.h,p.hasta):p.hasta},...datos.ultimos.filter(x=>x!==u)].slice(0,40);
+}
 function leer(linea){
-  const s=linea.toUpperCase().replace(/\s+/g,' ').trim(); let m,desde=1,hasta,nombre;
-  if(m=s.match(/^(.*?)\s*[,:-]?\s*\b(?:DEL|DE LA|DESDE)\s+(\d+)\s+(?:AL|A LA|HASTA)\s+(\d+)(?:\s+\S+)?$/)){nombre=m[1];desde=+m[2];hasta=+m[3]}
+  const s=linea.toUpperCase().replace(/\s+/g,' ').trim(); let m,desde=1,hasta,nombre,parte=false;
+  if(m=s.match(/^(.*?)[\s,:-]*(?<!\d)(\d+)\s*(?:CAJAS?|CJS?|BULTOS?|ETIQUETAS?)?\s*M[AÁ]S\.?$/)){
+    nombre=m[1];const u=datos.ultimos.find(u=>u.n===nombre);
+    if(nombre&&!u)return{error:`Todavía no hay etiquetas de ${nombre} para continuar. Escriba: ${nombre} ${m[2]} CAJAS`};
+    if(u&&+m[2]>0){desde=u.h+1;hasta=u.h+ +m[2];parte=true}else hasta=0}
+  else if(m=s.match(/^(.*?)\s*[,:-]?\s*\b(?:DEL|DE LA|DESDE)\s+(\d+)\s+(?:AL|A LA|HASTA)\s+(\d+)(?:\s+\S+)?$/)){nombre=m[1];desde=+m[2];hasta=+m[3];parte=true}
   else if(m=s.match(/^(.*?)[\s,:-]*(?<!\d)(\d+)\s*(?:CAJAS?|CJS?|BULTOS?|ETIQUETAS?)\.?$/)){nombre=m[1];hasta=+m[2]}
   else if(m=s.match(/^(\d+)\s*(?:CAJAS?|CJS?|BULTOS?|ETIQUETAS?)\s+(?:PARA |DE )?(.+)$/)){nombre=m[2];hasta=+m[1]}
   else if(m=s.match(/^(.*\S)\s+(\d+)$/)){nombre=m[1];hasta=+m[2]}
@@ -105,7 +118,7 @@ function leer(linea){
   if(desde<1||hasta<1)return{error:'El número de cajas tiene que ser 1 o más.'};
   if(hasta<desde)return{error:'El primer número tiene que ser menor que el último.'};
   if(hasta>99999||hasta-desde>=MAX)return{error:`Son demasiadas. El máximo es ${MAX} cajas por local.`};
-  return{nombre,desde,hasta};
+  return{nombre,desde,hasta,parte};
 }
 
 const lapiz=document.createElement('canvas').getContext('2d');lapiz.font='bold 100px Arial';
@@ -152,6 +165,16 @@ function verHistorial(){
     const n=document.createElement('strong');n.textContent=h.t.replace(/\n/g,' · ');const q=document.createElement('div');q.className='nota';q.style.margin=0;q.textContent=h.f;
     d.append(n,q);b.textContent='Usar otra vez';b.onclick=()=>{$('texto').value=h.t;ver();$('texto').focus();scrollTo(0,0)};f.append(d,b);c.append(f)});
 }
+function verMas(){
+  const c=$('locales');c.textContent='';$('mas').hidden=!datos.ultimos.length;$('errMas').textContent='';
+  datos.ultimos.slice(0,4).forEach((u,i)=>{const d=document.createElement('div');d.className='mas';
+    d.innerHTML=`<strong>${esc(u.n)}</strong><form><div><label for="h${i}">Último número impreso</label><input id="h${i}" type="number" min="1" value="${u.h}"></div><div><label for="c${i}">¿Cuántas más?</label><input id="c${i}" type="number" min="1" value="10"></div><button>Preparar</button></form>`;
+    d.querySelector('form').noValidate=true;
+    d.querySelector('form').onsubmit=e=>{e.preventDefault();const h=+$('h'+i).value,n=+$('c'+i).value;
+      if(!Number.isInteger(h)||!Number.isInteger(n)||h<1||n<1){$('errMas').textContent='Ponga números enteros, de 1 en adelante.';return}
+      $('errMas').textContent='';$('texto').value=`${u.n} DEL ${h+1} AL ${h+n}`;ver();$('imprimir').focus({preventScroll:true});scrollTo(0,0)};
+    c.append(d)});
+}
 function medidas(){$('ancho').value=datos.ancho;$('alto').value=datos.alto;$('subir').value=datos.subir;$('papelAyuda').textContent=`${datos.ancho} x ${datos.alto} mm`}
 function respaldar(){
   datos.respaldo=new Date().toLocaleDateString('es-EC');salvar();
@@ -164,9 +187,10 @@ $('imprimir').onclick=()=>{
   if(ps.some(p=>p.error)){av.textContent='Hay una línea por corregir. Está en rojo arriba.';return}
   av.className='nota';
   $('papel').innerHTML=ps.flatMap(hojas).join('');
-  const t=$('texto').value.toUpperCase().split('\n').map(l=>l.trim()).filter(Boolean).join('\n');
+  const t=$('texto').value.toUpperCase().split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>/M[AÁ]S\.?$/.test(l)&&ps[i].parte?`${ps[i].nombre} DEL ${ps[i].desde} AL ${ps[i].hasta}`:l).join('\n');
+  $('texto').value=t;ps.forEach(anotar);
   datos.historial=[{t,f:new Date().toLocaleString('es-EC',{dateStyle:'medium',timeStyle:'short'})},...datos.historial.filter(h=>h.t!==t)].slice(0,40);
-  salvar();verHistorial();window.print();
+  salvar();verHistorial();verMas();window.print();
 };
 addEventListener('afterprint',()=>{$('papel').textContent='';if(datos.historial.length&&datos.respaldo!==new Date().toLocaleDateString('es-EC'))respaldar()});
 $('ancho').onchange=$('alto').onchange=$('subir').onchange=()=>{const u=parseFloat($('subir').value||0),w=parseFloat($('ancho').value),h=parseFloat($('alto').value);
@@ -174,8 +198,8 @@ $('ancho').onchange=$('alto').onchange=$('subir').onchange=()=>{const u=parseFlo
   $('errMedida').textContent='';datos.ancho=w;datos.alto=h;datos.subir=u;salvar();medidas();ver()};
 $('guardar').onclick=respaldar;$('restaurar').onclick=()=>$('archivo').click();
 $('archivo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const antes=datos;
-  try{cargar(JSON.parse(await f.text()));salvar();medidas();ver();verHistorial();$('errMedida').textContent='';alert('Listo. Se recuperaron sus pedidos y medidas.')}catch(x){datos=antes;alert('Ese archivo no es un respaldo de Etiquetas JAT. No se cambió nada.')}};
-medidas();ver();verHistorial();
+  try{cargar(JSON.parse(await f.text()));salvar();medidas();ver();verHistorial();verMas();$('errMedida').textContent='';alert('Listo. Se recuperaron sus pedidos y medidas.')}catch(x){datos=antes;alert('Ese archivo no es un respaldo de Etiquetas JAT. No se cambió nada.')}};
+medidas();ver();verHistorial();verMas();
 </script>
 </body>
 </html>
