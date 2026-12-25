@@ -1,0 +1,12 @@
+# Bitácora de Etiquetas JAT
+
+Reglas fijas: todo con respaldo, código liviano, revisar MEJORAS.md antes de cambiar, proponer siempre innovaciones.
+
+## 25 dic 2026: primera versión
+- Se escribe "BATAN SHOPPING 80 CAJAS" y se crean las etiquetas del 1 al 80, dos números por etiqueta (izquierda y derecha).
+- Tamaño inicial 50 x 25 mm, calculado de la foto y de la regla de ZebraDesigner. Falta confirmarlo con regla.
+- La letra del nombre se ajusta sola en 1 a 3 líneas y no toca el número.
+- Los números van como dibujo desde la computadora, no con el contador de la Zebra (ese los corría a la derecha).
+- Respaldo: archivo JSON en Descargas, una vez al día al imprimir, y botón para recuperarlo.
+- Sello de cera azul (trabajo) con etiqueta cromada, y firma JanOceans.
+- Pruebas (prueba.py): 15 formas de escribir, 10 nombres en 4 tamaños, impresión a PDF de 87 cajas y respaldo. Falta probar en la Zebra real.
