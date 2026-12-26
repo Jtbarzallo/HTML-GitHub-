@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fingerstyle JAT</title>
+<meta name="claude:search" content="Aplicación de guitarra fingerstyle. Se sube un archivo Guitar Pro, MIDI o MusicXML y la tablatura corre en pantalla mientras suena, con la guitarra dibujada, los dedos de cada mano, el bajo, la melodía, el arpegio y el rasgueo en colores distintos. Incluye velocidad, repetición de compases, avance nota por nota y análisis de acordes. Fondo oscuro, vertical u horizontal.">
+<meta name="theme-color" content="#0c1116">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <button id="bCanciones" class="pild ambar">Canciones</button>
+  <div class="tit"><h1 id="titulo">Fingerstyle JAT</h1><p id="datos"></p></div>
+  <button id="bAyuda" class="red" aria-label="Para qué sirve cada cosa">?</button>
+</header>
+<canvas id="resumen" aria-label="Recorrido de la canción. Toca para saltar a otra parte" role="img"></canvas>
+<section id="zonaTab"><canvas id="tab" role="img" aria-label="Tablatura de la canción"></canvas></section>
+<p id="linea" aria-live="off"></p>
+<section id="zonaGui">
+  <canvas id="guitarra" role="img" aria-label="Dónde van los dedos ahora"></canvas>
+  <div class="lado iz"><button id="bAnalisis" class="pild cian">Análisis</button><button id="bRepetir" class="pild">Repetir</button></div>
+  <div class="lado de"><button id="bHoja" class="pild">Ver hoja</button><button id="bSonido" class="pild">Sonido</button></div>
+</section>
+<section id="voces" aria-label="Partes de la guitarra: toca una para callarla"></section>
+<nav aria-label="Reproducción">
+  <button id="bAtras" class="red" aria-label="Volver al comienzo"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+  <button id="bAnt" class="nota" aria-label="Nota anterior"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg><span>nota</span></button>
+  <button id="bTocar" aria-label="Tocar"><svg viewBox="0 0 24 24"><path id="icoTocar" d="M7 4v16l13-8z"/></svg></button>
+  <button id="bSig" class="nota" aria-label="Nota siguiente"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg><span>nota</span></button>
+  <div class="vel"><button id="bLento" aria-label="Más lento">−</button><output id="vel">100%</output><button id="bRapido" aria-label="Más rápido">+</button></div>
+</nav>
+<dialog id="hojaInf"><div class="cab"><h2 id="hTit"></h2><button id="hCerrar" class="red" aria-label="Cerrar">✕</button></div><div id="hCuerpo"></div></dialog>
+<div id="soltar" hidden><p>Suelta aquí tu tablatura</p></div>
+<div id="aviso" role="status" popover="manual"></div>
+<input type="file" id="archivo" multiple hidden>
+<input type="file" id="archivoResp" accept=".json,application/json" hidden>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
