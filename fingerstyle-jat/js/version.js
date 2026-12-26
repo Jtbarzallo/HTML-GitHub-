@@ -17,7 +17,7 @@ export function banda(c) {
   for (const b of c.bars) { // donde la voz calla, canta el instrumento que lleva la melodía
     if (v.notas.some(n => n.t < b.t + L && n.t + n.d > b.t + L * .1)) continue; let mj = null, mx = 0;
     for (const p of sol) { const g = grupos(p.notas.filter(n => n.t >= b.t && n.t < b.t + L)).map(g => g.n.reduce((a, q) => q.m > a.m ? q : a)); if (g.length < 2) continue; const dif = new Set(g.map(n => n.m)).size, x = Math.min(dif, 5) + (/solo|lead/i.test(p.nombre) ? 5 : 0) + (p.prog >= 40 && p.prog <= 79 ? 1.5 : 0) - Math.max(0, g.length - 10) * .7; if (x > mx) { mx = x; mj = g; } }
-    if (mj) m.push(...mj.map(n => ({ ...n, d: Math.min(n.d, b.t + L - n.t) })));
+    if (mj) m.push(...mj.map(n => ({ ...n, inst: 1, d: Math.min(n.d, b.t + L - n.t) })));
   }
   m.sort((a, b) => a.t - b.t);
   const gui = fondo.filter(p => p.prog >= 24 && p.prog <= 31).sort((a, b) => b.notas.length - a.notas.length)[0] || fondo[0], G = 240, cta = new Map(), bs = new Set(); for (const t of new Set(gui.notas.map(n => Math.round(n.t / G) * G))) { cta.set(t % L, (cta.get(t % L) || 0) + 1); bs.add(t / L | 0); }
@@ -31,8 +31,8 @@ export function version(c, facil) {
   // Cejilla: la que deja los acordes en figuras fáciles, como haría un guitarrista
   let capo = 0, mc = 1e18; for (let k = 0; k <= 5; k++) { let x = 0; ac.forEach((a, i) => { const f = figura({ r: (a.r - k + 12) % 12, c: a.c }), d = (ac[i + 1]?.t ?? fin) - a.t; x += d * (f.includes(0) ? 0 : 1); }); x += k * fin * .035; if (x < mc) { mc = x; capo = k; } }
   const af = NORMAL.map(m => m + capo), en = t => { let q = ac[0]; for (const a of ac) if (a.t <= t) q = a; else break; return q; };
-  const lin = grupos(mel.notas).map(g => ({ ...g.n.reduce((a, b) => b.m > a.m ? b : a), t: g.t })), ord = lin.map(n => n.m).sort((a, b) => a - b), md = ord[ord.length >> 1]; let sh = 0; while (md + sh > 75 + capo) sh -= 12; while (md + sh < 63 + capo) sh += 12;
-  const out = lin.map((n, i) => { let m = n.m + sh; while (m < 57 + capo) m += 12; while (m > 81 + capo) m -= 12; return { t: n.t, d: Math.max(60, Math.min(n.d, (lin[i + 1]?.t ?? fin) - n.t)), m, v: .95, voz: 'm' }; }), ML = out.slice();
+  const lin = grupos(mel.notas).map(g => ({ ...g.n.reduce((a, b) => b.m > a.m ? b : a), t: g.t })), oct = l => { const o = l.map(n => n.m).sort((a, b) => a - b), md = o[o.length >> 1] ?? 69; let s = 0; while (md + s > 75 + capo) s -= 12; while (md + s < 63 + capo) s += 12; return s; }, sh = oct(lin.filter(n => !n.inst)), shi = oct(lin.filter(n => n.inst)); // voz e instrumentos, cada uno en la octava cómoda
+  const out = lin.map((n, i) => { let m = n.m + (n.inst ? shi : sh); while (m < 57 + capo) m += 12; while (m > 81 + capo) m -= 12; return { t: n.t, d: Math.max(60, Math.min(n.d, (lin[i + 1]?.t ?? fin) - n.t)), m, v: .95, voz: 'm' }; }), ML = out.slice();
   const suena = new Uint8Array(Math.ceil(fin / 960) + 1); for (const p of c.pistas) for (const n of p.notas) for (let i = n.t / 960 | 0; i < (n.t + n.d) / 960 && i < suena.length; i++) suena[i] = 1;
   const G = c.oido.G, seg = 60 / (c.tempos.map(t => t.bpm).sort((a, b) => a - b)[c.tempos.length >> 1]), gol = [], L = c.bars[0].len;
   let rit = (c.ritmo || []).filter(u => seg * G / 960 > .17 || u % 480 === 0); if (rit.length < 3) rit = Array.from({ length: L / (G === 320 ? 320 : 480) }, (_, i) => i * (G === 320 ? 320 : 480));

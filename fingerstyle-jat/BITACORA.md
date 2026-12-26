@@ -2,6 +2,15 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 26 dic 2026 (noche 2) — Prueba de fuego: «No te vayas nunca» desde el MP3
+**Pedido de Jorge:** que suene como la canción original. Mandó la grabación (4:20).
+**Separación:** la voz queda en silencio total en los intermedios. En la computadora tardó 3 minutos y medio.
+**Medido contra el MIDI de la misma canción** (`pruebas/contra_midi.mjs`): mismo tono (La menor), 105,9 por minuto contra 105, y 376 de 456 acordes iguales. Melodía de la voz: 269 de 361 notas (129 en el lugar exacto y 140 casi a tiempo; Perales canta más libre que el MIDI). Antes de las mejoras eran 245, con 191 notas de más.
+**Mejoras para la voz real:** la altura se sigue con el método YIN, el vibrato se promedia, las sílabas repetidas se distinguen por la bajada de volumen, y se quitan los roces y los saltos de octava sueltos. La melodía de los intermedios va en su propia octava.
+**Nuevo:** «Comparar un pedazo» en Sonido: 4 compases de la original y los mismos en guitarra.
+**Error corregido:** después de tocar una vez, saltar a otra parte o volver al comienzo dejaba de funcionar.
+**Límites:** el parecido final lo decide el oído de Jorge. La canción no se sube a GitHub (derechos de autor).
+
 ## 26 dic 2026 (noche) — «No te vayas nunca» en una sola guitarra
 **Qué mandó Jorge:** un MIDI de karaoke con 13 pistas (no un MP3). Trae cada instrumento escrito, así que no hay que separar nada.
 **Mejora:** cualquier MIDI o partitura con toda la banda pasa ahora por la misma versión de una guitarra que las grabaciones (`banda()` en `js/version.js`): voz como melodía, instrumentos solistas donde la voz calla, bajo, acordes, ritmo y golpes. Si está escrita al doble de velocidad (210), se cuenta como se marca con el pie (105).

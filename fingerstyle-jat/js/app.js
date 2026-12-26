@@ -25,7 +25,7 @@ function opciones(c) { // qué se puede tocar: cada guitarra, o un arreglo con t
   const mejor = o.filter(x => guis.includes(x.p)).sort((a, b) => val(b) - val(a))[0];
   return { o, i: Math.max(0, mejor ? o.indexOf(mejor) : ar ? o.length - 1 : 0) };
 }
-function poner(c, id, audio) { motor.parar(); if (S.url) URL.revokeObjectURL(S.url); S.url = null; motor.orig = null; motor.modo = 'g'; if (audio && c.oido && !c.oido.partitura) { S.url = URL.createObjectURL(new Blob([audio])); motor.orig = new Audio(S.url); motor.ini = c.oido.ini; } const { o, i } = opciones(c); S.c = c; S.op = o; S.id = id; motor.voz = { b: true, m: true, a: true, r: true }; motor.banda = motor.sube = false; motor.vel = 1; S.pisada = null; elegir(i); $('titulo').textContent = c.titulo; G.pref('ultima', id); }
+function poner(c, id, audio) { motor.parar(); if (S.url) URL.revokeObjectURL(S.url); S.url = null; motor.orig = null; motor.modo = 'g'; motor.compara = false; if (audio && c.oido && !c.oido.partitura) { S.url = URL.createObjectURL(new Blob([audio])); motor.orig = new Audio(S.url); motor.ini = c.oido.ini; } const { o, i } = opciones(c); S.c = c; S.op = o; S.id = id; motor.voz = { b: true, m: true, a: true, r: true }; motor.banda = motor.sube = false; motor.vel = 1; S.pisada = null; elegir(i); $('titulo').textContent = c.titulo; G.pref('ultima', id); }
 const resto = p => { const u = p.arreglo && !S.c.oido ? p.usa : [p]; return S.c.pistas.filter(q => !u.includes(q) && !q.armada); };
 function elegir(i) {
   const v = motor.vel; S.cual = i; const p = S.op[i].p; S.r = preparar(S.c, p); S.hk = S.rk = S.gk = null; S.v0 = 1;
@@ -100,7 +100,7 @@ function verRepetir() {
 function verSonido() {
   const otras = resto(S.op[S.cual].p);
   mostrar('Sonido y guitarra', `${S.op.length > 1 ? `<h3>Qué toca la guitarra</h3><p>La opción de fingerstyle junta la melodía, el bajo y los acordes de toda la canción en una sola guitarra.</p>${S.op.map((o, i) => `<label class="sw"><span>${esc(o.n)}</span><input type="radio" name="pista" data-p="${i}" ${i === S.cual ? 'checked' : ''}></label>`).join('')}` : ''}
-  ${motor.orig ? `<h3>Qué se oye</h3>${[['g', 'La guitarra'], ['o', 'La canción original'], ['l', 'Las dos juntas']].map(([m, n]) => `<label class="sw"><span>${n}</span><input type="radio" name="modo" data-m="${m}" ${m === motor.modo ? 'checked' : ''}></label>`).join('')}` : ''}
+  ${motor.orig ? `<h3>Qué se oye</h3>${[['g', 'La guitarra'], ['o', 'La canción original'], ['l', 'Las dos juntas']].map(([m, n]) => `<label class="sw"><span>${n}</span><input type="radio" name="modo" data-m="${m}" ${m === motor.modo && !motor.compara ? 'checked' : ''}></label>`).join('')}<button class="gr cian" data-a="comparar">Comparar un pedazo</button><p>Suenan 4 compases de la canción original y enseguida los mismos en guitarra, una y otra vez. Para terminar, toca «Repitiendo».</p>` : ''}
   <label class="sw"><span>Acompañamiento<small>${otras.length ? 'Que suenen también los otros instrumentos' : 'Esta canción solo trae la guitarra'}</small></span><input type="checkbox" id="sBanda" ${motor.banda ? 'checked' : ''} ${otras.length ? '' : 'disabled'}></label>
   <label class="sw"><span>Metrónomo<small>Un toque en cada pulso, para no perder el ritmo</small></span><input type="checkbox" id="sMetro" ${motor.metro ? 'checked' : ''}></label>
   <label class="sw"><span>Contar antes de empezar<small>Da los golpes de un compás para prepararte</small></span><input type="checkbox" id="sCuenta" ${cuenta ? 'checked' : ''}></label>
@@ -137,7 +137,7 @@ async function paso(d) {
   if (i < 0) i = d > 0 ? g.length - 1 : 0; motor.pos = S.pisada = g[i].t; botones(); try { await motor.sonar(g[i]); } catch { avisar('No se pudo cargar el sonido. Revisa el internet'); }
 }
 async function repetir(b, n, vel, sube) { const B = S.c.bars, z = B[Math.min(B.length - 1, b + n - 1)]; motor.parar(); motor.bucle = [B[b].t, z.t + z.len]; if (sube !== undefined) motor.sube = sube; if (vel) motor.vel = vel; motor.pos = B[b].t; $('hojaInf').close(); botones(); await tocar(); }
-motor.alFin = () => { despierta(0); botones(); }; motor.alVuelta = () => botones();
+motor.alFin = () => { despierta(0); botones(); }; motor.alVuelta = () => { botones(); if (motor.compara) quien(); }; const quien = () => avisar(motor.modo === 'o' ? 'Ahora: la canción original' : 'Ahora: la guitarra', 3500);
 
 // —— Texto grande de «qué hago ahora» ——
 let lineaAnt = '';
@@ -169,7 +169,7 @@ $('bAtras').onclick = () => { S.pisada = null; motor.ir(motor.bucle ? motor.bucl
 const vel = async d => { await motor.velocidad(Math.round((motor.vel + d) * 20) / 20); botones(); }; $('bLento').onclick = () => vel(-.05); $('bRapido').onclick = () => vel(.05);
 $('voces').onclick = e => { const b = e.target.closest('.voz'); if (!b) return; const v = b.dataset.v; motor.voz[v] = !motor.voz[v]; b.setAttribute('aria-pressed', motor.voz[v]); };
 $('hCerrar').onclick = () => $('hojaInf').close(); $('hojaInf').onclick = e => { if (e.target === $('hojaInf')) $('hojaInf').close(); };
-$('hCuerpo').onchange = e => { const t = e.target; if (t.id === 'sBanda') motor.banda = t.checked; else if (t.id === 'sMetro') motor.metro = t.checked; else if (t.id === 'sCuenta') G.pref('cuenta', cuenta = t.checked); else if (t.id === 'sSube') motor.sube = t.checked; else if (t.dataset.m) { const o = motor.on; motor.parar(); motor.modo = t.dataset.m; if (o) motor.tocar(); } else if (t.dataset.p) { elegir(+t.dataset.p); verSonido(); } };
+$('hCuerpo').onchange = e => { const t = e.target; if (t.id === 'sBanda') motor.banda = t.checked; else if (t.id === 'sMetro') motor.metro = t.checked; else if (t.id === 'sCuenta') G.pref('cuenta', cuenta = t.checked); else if (t.id === 'sSube') motor.sube = t.checked; else if (t.dataset.m) { const o = motor.on; motor.parar(); motor.modo = t.dataset.m; if (motor.compara) { motor.compara = false; motor.bucle = null; botones(); } if (o) motor.tocar(); } else if (t.dataset.p) { elegir(+t.dataset.p); verSonido(); } };
 $('hCuerpo').onclick = async e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = b.dataset.i;
   try {
@@ -180,7 +180,8 @@ $('hCuerpo').onclick = async e => {
     else if (a === 'pasar') { await G.respaldar(S.id); avisar('Pásate ese archivo al celular y ábrelo con «Subir una canción»', 8000); }
     else if (a === 'borrar') { if (b.dataset.si) { await G.borrar(i); verCanciones(); } else { b.dataset.si = 1; b.textContent = '¿Quitar?'; b.style.width = '92px'; } }
     else if (a === 'resp') { const n = await G.respaldar(); avisar(`Respaldo de ${n} ${n === 1 ? 'canción' : 'canciones'} listo`); verCanciones(); }
-    else if (a === 'rep') await repetir(Math.max(0, nBar(Math.min(motor.ahora(), S.r.fin - 1))), +i, 0); else if (a === 'norep') { motor.bucle = null; motor.sube = false; if (motor.on) await motor.ir(motor.ahora()); $('hojaInf').close(); botones(); }
+    else if (a === 'rep') await repetir(Math.max(0, nBar(Math.min(motor.ahora(), S.r.fin - 1))), +i, 0); else if (a === 'comparar') { const b = Math.max(0, nBar(Math.min(motor.ahora(), S.r.fin - 1))); motor.parar(); motor.modo = 'o'; motor.compara = true; const cu = cuenta; cuenta = false; await repetir(b, 4, 1, false); cuenta = cu; quien(); }
+    else if (a === 'norep') { motor.bucle = null; motor.sube = false; if (motor.compara) { motor.parar(); motor.compara = false; motor.modo = 'g'; botones(); } if (motor.on) await motor.ir(motor.ahora()); $('hojaInf').close(); botones(); }
     else if (a === 'duro') await repetir(Math.max(0, +i - 1), +i ? 2 : 1, .6, true);
     else if (a === 'mel') { const n = S.r.notas[i]; motor.parar(); motor.pos = S.pisada = S.r.G.findLast(g => g.t <= n.t + 1).t; botones(); await motor.sonar({ n: [n], d: 960 }); }
     else if (a === 'zoom') { G.pref('zoom', zoom = +i); verSonido(); pinta(); }

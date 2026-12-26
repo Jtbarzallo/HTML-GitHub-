@@ -29,7 +29,7 @@ export function cargarSonidos() {
 }
 
 export class Motor {
-  constructor() { this.vel = 1; this.voz = { b: true, m: true, a: true, r: true }; this.banda = false; this.metro = false; this.bucle = null; this.sube = false; this.modo = 'g'; this.ini = 0; this.pos = 0; this.on = false; this.vivas = new Set(); this.alFin = () => {}; this.alVuelta = () => {}; }
+  constructor() { this.vel = 1; this.voz = { b: true, m: true, a: true, r: true }; this.banda = false; this.metro = false; this.bucle = null; this.sube = false; this.modo = 'g'; this.compara = false; this.ini = 0; this.pos = 0; this.on = false; this.vivas = new Set(); this.alFin = () => {}; this.alVuelta = () => {}; }
   poner(c, r, resto) {
     this.parar(); this.pos = 0; this.bucle = null;
     let s = 0; this.mapa = c.tempos.map((x, i, a) => { if (i) s += (x.t - a[i - 1].t) / 960 * 60 / a[i - 1].bpm; return { t: x.t, s, bpm: x.bpm }; });
@@ -48,7 +48,7 @@ export class Motor {
   bpm(t = this.ahora()) { let x = this.mapa[0].bpm; for (const m of this.mapa) if (m.t <= t) x = m.bpm; return x; }
   ahora() {
     if (!this.on) return this.pos;
-    const q = ctx.currentTime - (ctx.outputLatency || 0); while (this.an.length > 1 && this.an[1].c <= q) { this.an.shift(); if (this.orig && this.modo !== 'g') { this.orig.playbackRate = this.an[0].v; this.orig.currentTime = this.ini + this.an[0].s; } this.alVuelta(); }
+    const q = ctx.currentTime - (ctx.outputLatency || 0); while (this.an.length > 1 && this.an[1].c <= q) { this.an.shift(); if (this.compara && this.orig) { this.modo = this.modo === 'o' ? 'g' : 'o'; gGui.gain.value = this.modo === 'o' ? 0 : 1; if (this.modo === 'o') this.orig.play().catch(() => { }); else this.orig.pause(); } if (this.orig && this.modo !== 'g') { this.orig.playbackRate = this.an[0].v; this.orig.currentTime = this.ini + this.an[0].s; } this.alVuelta(); }
     const a = this.an[0]; return Math.min(this.fin, this.tick(Math.max(a.s, a.s + (q - a.c) * a.v)));
   }
   async tocar(cuenta) {
@@ -62,15 +62,15 @@ export class Motor {
     this.on = true; this.an = [{ c, s: this.seg(this.pos), v: this.vel }]; this.pone(this.pos);
     this.reloj = setInterval(() => this.agenda(), 40); this.agenda();
   }
-  pone(t) { const b = (v) => { let a = 0, z = v.length; while (a < z) { const k = a + z >> 1; v[k].t < t - 1 ? a = k + 1 : z = k; } return a; }; this.ie = b(this.ev); this.ir = b(this.res); this.ip = b(this.pul); }
+  pone(t) { const b = (v) => { let a = 0, z = v.length; while (a < z) { const k = a + z >> 1; v[k].t < t - 1 ? a = k + 1 : z = k; } return a; }; this.qe = b(this.ev); this.qr = b(this.res); this.qp = b(this.pul); }
   agenda() {
     const hasta = ctx.currentTime + (document.hidden ? 1.6 : .22);
     for (let v = 0; v < 50; v++) {
       const a = this.an.at(-1), tope = this.bucle ? this.bucle[1] : this.fin, ct = t => a.c + (this.seg(t) - a.s) / a.v;
       const va = (l, k, f) => { while (this[k] < l.length && l[this[k]].t < tope - 1 && ct(l[this[k]].t) < hasta) { const e = l[this[k]++]; f(e, Math.max(ctx.currentTime, ct(e.t)), a.v); } };
-      va(this.ev, 'ie', (e, c, r) => this.guitarra(e, c, r));
-      va(this.res, 'ir', (e, c, r) => this.banda && this.instrumento(e, c, r));
-      va(this.pul, 'ip', (e, c) => this.metro && this.clic(c, e.f, .35));
+      va(this.ev, 'qe', (e, c, r) => this.guitarra(e, c, r));
+      va(this.res, 'qr', (e, c, r) => this.banda && this.instrumento(e, c, r));
+      va(this.pul, 'qp', (e, c) => this.metro && this.clic(c, e.f, .35));
       const cf = ct(tope);
       if (cf >= hasta) break;
       if (this.bucle) { if (this.sube && this.vel < 1) this.vel = Math.min(1, +(this.vel + .05).toFixed(2)); this.an.push({ c: cf, s: this.seg(this.bucle[0]), v: this.vel }); this.pone(this.bucle[0]); }

@@ -29,15 +29,37 @@ export function notas({ F, O, nT }, ot = .5, ft = .3, ml = 8) { // instrumentos 
   const f = unir(una(ot)), d = unir(una(.3)).filter(x => x.o < ot && x.a >= .5); for (const x of d) if (!f.some(y => y.m === x.m && y.s - 12 <= x.s && x.s <= y.e + 12)) f.push(x);
   return f.sort((a, b) => a.s - b.s || a.m - b.m);
 }
-export function linea({ F, O, nT }, lo, hi, um = .32) { // una sola voz: el camino más creíble de nota en nota, con silencios
+export function linea({ F, O, nT }, lo, hi, um = .32, costo = 1.6, repite = () => true) { // una sola voz: el camino más creíble de nota en nota, con silencios
   const K = hi - lo + 1, SI = K, c = new Float32Array(K + 1), at = []; for (let t = 0; t < nT; t++) {
-    const p = new Uint8Array(K + 1); let mx = 0; for (let k = 1; k <= K; k++) if (c[k] > c[mx]) mx = k; const sal = c[mx] - 1.6, base = c[mx];
+    const p = new Uint8Array(K + 1); let mx = 0; for (let k = 1; k <= K; k++) if (c[k] > c[mx]) mx = k; const sal = c[mx] - costo, base = c[mx];
     for (let k = 0; k <= K; k++) { if (c[k] >= sal) p[k] = k; else { p[k] = mx; c[k] = sal; } c[k] += (k === SI ? um : F[t * 88 + k + lo - 21] - .35 * (k + 12 < K && F[t * 88 + k + 12 + lo - 21] > F[t * 88 + k + lo - 21] ? 1 : 0)) - base; }
     at.push(p);
   }
   let k = c.indexOf(Math.max(...c)); const v = new Int16Array(nT); for (let t = nT - 1; t >= 0; t--) { v[t] = k; k = at[t][k]; }
-  const o = []; for (let t = 0, a = 0; t <= nT; t++) { const m = t < nT ? v[t] : -1, m0 = v[a], ata = t < nT && t > a + 9 && m !== SI && O[t * 88 + m + lo - 21] > .5 && O[t * 88 + m + lo - 21] >= O[Math.min(nT - 1, t + 1) * 88 + m + lo - 21]; if (m !== m0 || ata) { if (m0 !== SI && t - a >= 6) { let q = 0; for (let j = a; j < t; j++) q += F[j * 88 + m0 + lo - 21]; o.push({ s: a, e: t, m: m0 + lo, a: q / (t - a), o: 1 }); } a = t; } }
+  const o = []; for (let t = 0, a = 0; t <= nT; t++) { const m = t < nT ? v[t] : -1, m0 = v[a], ata = t < nT && t > a + 9 && m !== SI && O[t * 88 + m + lo - 21] > .5 && O[t * 88 + m + lo - 21] >= O[Math.min(nT - 1, t + 1) * 88 + m + lo - 21] && repite(t); if (m !== m0 || ata) { if (m0 !== SI && t - a >= 6) { let q = 0; for (let j = a; j < t; j++) q += F[j * 88 + m0 + lo - 21]; o.push({ s: a, e: t, m: m0 + lo, a: q / (t - a), o: 1 }); } a = t; } }
   return o;
+}
+// La altura del canto cuadro por cuadro (método YIN): sirve porque la voz ya viene sola
+export function canto(x, { F, O, nT }) {
+  const W = 1024, K = 49, LO = 40, FF = new Float32Array(nT * 88), re = new Float64Array(4096), im = new Float64Array(4096), T0 = 24, T1 = 300, alt = new Float32Array(nT), cla = new Float32Array(nT), niv = new Float32Array(nT); let mx = 0;
+  for (let t = 0; t < nT; t++) { const a = t * 256 - 512; let e = 0; for (let i = 0; i < W; i++) { const v = x[a + i] || 0; e += v * v; } niv[t] = Math.sqrt(e / W); }
+  const ord = [...niv].sort((a, b) => a - b), piso = Math.max(.004, ord[ord.length * .9 | 0] * .09);
+  for (let t = 0; t < nT; t++) {
+    if (niv[t] < piso) continue; const a = t * 256 - W; re.fill(0); im.fill(0); // correlación por Fourier de un pedazo con el mismo pedazo corrido
+    for (let i = 0; i < W + T1; i++) { const v = x[a + i + 256] || 0; re[i] = v; } for (let i = 0; i < W; i++) im[i] = re[i];
+    const s2 = new Float64Array(T1 + 1); let e0 = 0, e1 = 0; for (let i = 0; i < W; i++) { e0 += re[i] * re[i]; } e1 = e0; for (let q = 0; q <= T1; q++) { s2[q] = e1; e1 += (re[q + W] || 0) ** 2 - re[q] ** 2; }
+    fft(re, im); const pr = new Float64Array(4096), pi = new Float64Array(4096); for (let k = 0; k < 4096; k++) { const j = (4096 - k) & 4095, ar = (re[k] + re[j]) / 2, ai = (im[k] - im[j]) / 2, br = (im[k] + im[j]) / 2, bi = (re[j] - re[k]) / 2; pr[k] = ar * br + ai * bi; pi[k] = -(ai * br - ar * bi); } fft(pr, pi);
+    let ac = 0, bt = 0, bv = 1; const d = new Float64Array(T1 + 1); d[0] = 1; for (let q = 1; q <= T1; q++) { const v = e0 + s2[q] - 2 * pr[q] / 4096; ac += v; d[q] = v * q / (ac || 1); }
+    for (let q = T0; q < T1; q++) if (d[q] < .18 && d[q] <= d[q + 1]) { bt = q; bv = d[q]; break; } if (!bt) for (let q = T0; q < T1; q++) if (d[q] < bv && d[q] <= d[q + 1] && d[q] <= d[q - 1]) { bv = d[q]; bt = q; }
+    if (!bt || bv > .45) continue; const p = d[bt - 1], q = d[bt], w = d[bt + 1], c = bt + (p - w) / (2 * (p - 2 * q + w) || 1); alt[t] = 69 + 12 * Math.log2(SR / c / 440); cla[t] = 1 - bv;
+  }
+  // el vibrato sube y baja 5 o 6 veces por segundo: se promedia en una vuelta para no contarlo como notas distintas
+  const cru = alt.slice(); for (let t = 0; t < nT; t++) if (cla[t]) { let s = 0, k = 0; for (let j = Math.max(0, t - 7); j <= Math.min(nT - 1, t + 7); j++) if (cla[j] && Math.abs(cru[j] - cru[t]) < 1.3) { s += cru[j]; k++; } alt[t] = s / k; }
+  let sx = 0, sy = 0; for (let t = 0; t < nT; t++) if (cla[t] > .8) { sx += Math.cos(2 * Math.PI * alt[t]); sy += Math.sin(2 * Math.PI * alt[t]); } const des = Math.atan2(sy, sx) / 2 / Math.PI; // si la grabación está un poco más alta o baja que el La 440
+  for (let t = 0; t < nT; t++) { if (!cla[t]) continue; for (let k = 0; k < K; k++) { const z = alt[t] - des - k - LO; if (Math.abs(z) < 1.6) FF[t * 88 + k + LO - 21] = cla[t] * Math.exp(-z * z / .5); } for (let k = 0; k < K; k++) FF[t * 88 + k + LO - 21] = .8 * FF[t * 88 + k + LO - 21] + .3 * F[t * 88 + k + LO - 21]; }
+  // una sílaba nueva en la misma nota se nota porque la voz baja un instante
+  const silaba = t => { let mi = 9, ma = 0; for (let j = Math.max(0, t - 8); j <= t; j++) mi = Math.min(mi, niv[j]); for (let j = t; j < Math.min(nT, t + 10); j++) ma = Math.max(ma, niv[j]); return mi < ma * .5; };
+  return linea({ F: FF, O, nT }, LO + 3, LO + K - 5, .3, 2.6, silaba);
 }
 function acordes({ F, nT }, b) { // el camino de acordes más creíble; de paso, el compás y dónde está el «uno»
   const m = b.length - 1, h = [], g = [], hay = [], TI = [[0, 4, 7], [0, 3, 7], [0, 4, 7, 10], [0, 3, 7, 10], [0, 4, 7, 11]], NA = 60;
@@ -77,15 +99,22 @@ export function armar(H, P, b, niv) {
   const err = (v, g) => v.reduce((a, x) => a + Math.abs(x - Math.round(x / g) * g), 0), t3 = pos.filter(v => v.length > 2 && err(v, 320) < err(v, 240) * .6).length > pos.filter(v => v.length > 2).length * .45, G = t3 ? 320 : 240;
   const cua = (l, min = 0) => { const o = []; for (const n of l) { const t = Math.max(0, Math.round(tk(T(n.s)) / G) * G), e = tk(T(n.e)); if (e - t < min) continue; o.push({ t, d: Math.max(G * .9, e - t), m: n.m, v: Math.min(1, .35 + n.a * .6) }); } const u = new Map(); for (const n of o) { const k = n.t + '/' + n.m, z = u.get(k); if (!z || z.d < n.d) u.set(k, n); } return [...u.values()].sort((a, b) => a.t - b.t || a.m - b.m); };
   const mono = l => { const o = []; for (const n of l) { const u = o.at(-1); if (u && u.t === n.t) { if (n.d > u.d) o[o.length - 1] = n; } else o.push(n); } o.forEach((n, i) => { if (o[i + 1]) n.d = Math.min(n.d, o[i + 1].t - n.t); }); return o; };
+  // adornos muy cortos pegados a la nota principal se le suman
+  const limpiar = l => { for (let i = 0; i < l.length; i++) { const a = l[i - 1], n = l[i], z = l[i + 1], jun = z && z.t - n.t - n.d < G; if (a && z && Math.abs(n.m - a.m) >= 10 && Math.abs(n.m - z.m) >= 10 && Math.abs(a.m - z.m) < 8 && z.t - a.t < 3840) n.m += n.m > a.m ? -12 : 12; // salto de octava suelto: error de oído
+      if (n.d <= G && jun && z.t - n.t <= G && z.m - n.m > 0 && z.m - n.m < 4 && z.d > G) l.splice(i--, 1); } // la voz sube a la nota desde abajo: es una sola
+    for (let i = 1; i < l.length; i++) { const a = l[i - 1], n = l[i], z = l[i + 1]; if (n.d <= G && Math.abs(n.m - a.m) <= 2 && a.t + a.d >= n.t - 10 && z && z.t - n.t <= G && (z.m === a.m || Math.abs(z.m - n.m) === 1 && Math.abs(a.m - n.m) === 1)) { a.d = n.t + n.d - a.t; l.splice(i--, 1); } } return l; };
   const mayor = Math.max(...Object.values(niv)), hayP = k => niv[k] > mayor * .035 && niv[k] > .002;
-  const voz = hayP('voz') ? mono(cua(linea(H.voz, 43, 81), G * .5)) : [], bajo = hayP('bajo') ? mono(cua(linea(H.bajo, 28, 60, .28), G * .5)) : [], gui = hayP('guitarra') ? cua(notas(H.guitarra)) : [], pia = hayP('piano') ? cua(notas(H.piano)) : [], otr = hayP('otros') ? cua(notas(H.otros)) : [];
+  const voz = hayP('voz') ? limpiar(mono(cua(canto(P.voz, H.voz), G * .4))) : [], bajo = hayP('bajo') ? mono(cua(linea(H.bajo, 28, 60, .28), G * .5)) : [], gui = hayP('guitarra') ? cua(notas(H.guitarra)) : [], pia = hayP('piano') ? cua(notas(H.piano)) : [], otr = hayP('otros') ? cua(notas(H.otros)) : [];
   const fin = ap(nb), bars = []; for (let t = 0; t < fin; t += met * 960) bars.push({ t, len: met * 960, num: met, den: 4 }); const L = met * 960, fT = bars.at(-1).t + L;
   const ac = []; A.ac.forEach((a, i) => { if (!A.hay[i]) return; const n = PC[a % 12] + ['', 'm', '7', 'm7', 'maj7'][a / 12 | 0]; if (ac.at(-1)?.n !== n) ac.push({ t: ap(i), n }); }); if (ac[0]) ac[0].t = 0;
   // Donde la voz calla, la melodía la lleva el instrumento que más canta en ese momento (violín, trompeta, piano o guitarra)
-  const mel = voz.slice(), cor = [otr, pia, gui]; for (let i = 0; i < bars.length; i++) { const t0 = bars[i].t, t1 = t0 + L, v = voz.reduce((a, n) => a + Math.max(0, Math.min(t1, n.t + n.d) - Math.max(t0, n.t)), 0); if (v > L * .18) continue;
-    let mj = null, mx = 0; for (const l of cor) { const g = new Map(); for (const n of l) if (n.t >= t0 && n.t < t1 && n.m >= 57 && n.m <= 88) { const u = g.get(n.t); if (!u || n.m > u.m) g.set(n.t, n); } const w = [...g.values()], x = w.reduce((a, n) => a + n.v * Math.min(960, n.d), 0) * (l === otr ? 1.3 : 1); if (x > mx) { mx = x; mj = w; } }
-    if (mj) for (const n of mj) if (!voz.some(q => q.t <= n.t && q.t + q.d > n.t || q.t >= n.t && q.t < n.t + G)) mel.push({ ...n, d: Math.min(n.d, t1 - n.t) }); }
+  const mel = voz.slice(), cor = [['otros', otr], ['piano', pia], ['guitarra', gui]].filter(([, l]) => l.length).map(([k, l]) => { const s = mono(cua(linea(H[k], 55, 88, .34), G * .7)); s.fuerza = k === 'otros' ? 1.3 : 1; return s; }); for (let i = 0; i < bars.length; i++) { const t0 = bars[i].t, t1 = t0 + L, v = voz.reduce((a, n) => a + Math.max(0, Math.min(t1, n.t + n.d) - Math.max(t0, n.t)), 0); if (v > L * .18) continue;
+    let mj = null, mx = 0; for (const l of cor) { const w = l.filter(n => n.t >= t0 && n.t < t1), x = w.reduce((a, n) => a + n.v * Math.min(960, n.d), 0) * l.fuerza; if (x > mx) { mx = x; mj = w; } }
+    if (mj) for (const n of mj) if (!voz.some(q => q.t <= n.t && q.t + q.d > n.t || q.t >= n.t && q.t < n.t + G)) mel.push({ ...n, d: Math.min(n.d, t1 - n.t), inst: 1 }); }
   mel.sort((a, b) => a.t - b.t);
+  // una nota corta fuera de la escala y del acorde casi siempre es un roce al pasar: va a la vecina
+  const pc = new Float64Array(12); for (const l of [gui, pia, bajo, voz]) for (const n of l) pc[n.m % 12] += n.d; let es = [], eb = -1; for (let q = 0; q < 12; q++) { const z = [0, 2, 4, 5, 7, 9, 11].map(i => (i + q) % 12), x = z.reduce((a, i) => a + pc[i], 0); if (x > eb) { eb = x; es = z; } }
+  for (const n of mel) if (n.d <= 480 && !es.includes(n.m % 12)) { let a; for (const z of ac) if (z.t <= n.t) a = z; const ra = a ? PC.indexOf(/^[A-G][#b]?/.exec(a.n)[0]) : 0, ter = (ra + (/^[A-G][#b]?m(?!aj)/.test(a?.n || '') ? 3 : 4)) % 12; if (n.m % 12 !== ter) n.m += es.includes((n.m + 11) % 12) ? -1 : 1; }
   // Batería: bombo y caja, que en la guitarra son golpes en la tapa
   const bat = []; if (hayP('bateria')) { const Q = flujo(P.bateria, [[0, 11], [14, 19], [20, 24]]), um = Q.map(q => { const s = [...q].filter(x => x > .3).sort((a, b) => a - b); return Math.max(1.5, s[s.length * .8 | 0] || 9); }); [36, 38, 42].forEach((m, k) => { const q = Q[k]; let u = -9; for (let i = 2; i < q.length - 2; i++) if (q[i] > um[k] * (k === 2 ? 1 : 1.15) && q[i] >= q[i - 1] && q[i] > q[i + 1] && i - u > 6) { u = i; const t = Math.round(tk((i * 256 + 512) / SR) / G) * G; if (t >= 0 && t < fT && !bat.some(z => z.t === t && z.m === m)) bat.push({ t, d: 120, m, v: .8 }); } }); bat.sort((a, b) => a.t - b.t); }
   // Con qué ritmo acompaña la canción: los lugares del compás donde casi siempre se toca
@@ -94,7 +123,7 @@ export function armar(H, P, b, niv) {
   const N = (nombre, prog, notas) => ({ nombre, prog, bateria: false, notas, golpes: [], af: null, capo: 0 }), dentro = l => l.filter(n => n.t < fT);
   const pistas = [N('Voz y melodía', 53, dentro(mel)), N('Guitarra de la grabación', 25, dentro(gui)), N('Piano', 0, dentro(pia)), N('Bajo', 33, dentro(bajo)), N('Violines, trompetas y otros', 48, dentro(otr)), { ...N('Batería', 0, dentro(bat)), bateria: true }].filter(p => p.notas.length > 3);
     // los compases vacíos del comienzo se quitan
-  const p0 = Math.min(...pistas.flatMap(p => p.notas.slice(0, 1).map(n => n.t))), z = Math.floor(p0 / L) * L; let quit = 0;
+  let z = 0; const cuan = t => pistas.reduce((a, p) => a + p.notas.filter(n => n.t >= t && n.t < t + L).length, 0); while (z < L * 8 && cuan(z) < 5) z += L; for (const p of pistas) p.notas = p.notas.filter(n => n.t >= z); let quit = 0;
   if (z > 0) { quit = z; for (const p of pistas) for (const n of p.notas) n.t -= z; bars.splice(0, z / L); for (const x of bars) x.t -= z; const u = ac.filter(a => a.t <= z).at(-1); ac.splice(0, ac.length, ...(u ? [{ ...u, t: 0 }] : []), ...ac.filter(a => a.t > z).map(a => ({ ...a, t: a.t - z }))); }
   const i0 = Math.max(0, quit / 960 + ini), tempos = []; for (let i = i0; i < nb; i++) tempos.push({ t: ap(i) - quit, bpm: 60 / (b[i + 1] - b[i]) }); if (tempos[0].t > 0) tempos.unshift({ t: 0, bpm: tempos[0].bpm });
   return { titulo: '', artista: '', bars, tempos, letra: [], acordes: ac, pistas, ritmo, oido: { ini: b[i0] - (ap(i0) - quit) / 960 * (b[i0 + 1] - b[i0]), G, niv, voz: voz.length } };
