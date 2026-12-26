@@ -5,7 +5,7 @@ import { Motor, cargarSonidos, salida } from './sonido.js';
 import * as D from './dibujo.js';
 import * as G from './guardar.js';
 import { DEMOS } from './demos.js';
-import { version } from './version.js';
+import { version, banda } from './version.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const motor = new Motor(), S = { motor, ppq: 96, c: null, r: null, cual: 0 };
@@ -17,7 +17,7 @@ const pinta = () => { sucio = true; };
 // —— Abrir una canción ——
 function opciones(c) { // qué se puede tocar: cada guitarra, o un arreglo con toda la canción
   const o = [], mel = c.pistas.filter(p => !p.bateria && p.prog < 112), guis = mel.filter(esGuitarra);
-  if (c.oido) { const v = version(c); if (v) return { o: [{ p: v, n: 'Fingerstyle: toda la canción en una guitarra' }, ...mel.map(p => ({ p, n: p.nombre }))], i: 0 }; }
+  if (c.oido) { const v = version(c); if (v) return { o: [{ p: v, n: 'Fingerstyle: toda la canción en una guitarra' }, { p: version(c, true), n: 'Fácil: solo melodía y bajo' }, ...mel.map((p, i) => ({ p, n: p.nombre || 'Pista ' + (i + 1) }))], i: 0 }; }
   const ar = mel.length > 1 || mel.length === 1 && !guis.length ? arreglar(c) : null;
   for (const p of guis.concat(mel.filter(p => !guis.includes(p)))) o.push({ p, n: p.nombre || 'Pista ' + (c.pistas.indexOf(p) + 1) });
   if (ar?.notas.length) o.push({ p: ar, n: 'Arreglo fingerstyle' });
@@ -25,10 +25,11 @@ function opciones(c) { // qué se puede tocar: cada guitarra, o un arreglo con t
   const mejor = o.filter(x => guis.includes(x.p)).sort((a, b) => val(b) - val(a))[0];
   return { o, i: Math.max(0, mejor ? o.indexOf(mejor) : ar ? o.length - 1 : 0) };
 }
-function poner(c, id, audio) { motor.parar(); if (S.url) URL.revokeObjectURL(S.url); S.url = null; motor.orig = null; motor.modo = 'g'; if (audio && c.oido) { S.url = URL.createObjectURL(new Blob([audio])); motor.orig = new Audio(S.url); motor.ini = c.oido.ini; } const { o, i } = opciones(c); S.c = c; S.op = o; S.id = id; motor.voz = { b: true, m: true, a: true, r: true }; motor.banda = motor.sube = false; motor.vel = 1; S.pisada = null; elegir(i); $('titulo').textContent = c.titulo; G.pref('ultima', id); }
+function poner(c, id, audio) { motor.parar(); if (S.url) URL.revokeObjectURL(S.url); S.url = null; motor.orig = null; motor.modo = 'g'; if (audio && c.oido && !c.oido.partitura) { S.url = URL.createObjectURL(new Blob([audio])); motor.orig = new Audio(S.url); motor.ini = c.oido.ini; } const { o, i } = opciones(c); S.c = c; S.op = o; S.id = id; motor.voz = { b: true, m: true, a: true, r: true }; motor.banda = motor.sube = false; motor.vel = 1; S.pisada = null; elegir(i); $('titulo').textContent = c.titulo; G.pref('ultima', id); }
+const resto = p => { const u = p.arreglo && !S.c.oido ? p.usa : [p]; return S.c.pistas.filter(q => !u.includes(q) && !q.armada); };
 function elegir(i) {
   const v = motor.vel; S.cual = i; const p = S.op[i].p; S.r = preparar(S.c, p); S.hk = S.rk = S.gk = null; S.v0 = 1;
-  const usa = p.arreglo ? p.usa : [p]; motor.poner(S.c, S.r, S.c.pistas.filter(q => !usa.includes(q))); motor.vel = v;
+  motor.poner(S.c, S.r, resto(p)); motor.vel = v;
   // si las notas están muy juntas, se separan más para poder leerlas
   const dt = S.r.G.slice(1).map((g, k) => g.t - S.r.G[k].t).filter(x => x > 50).sort((a, b) => a - b); S.ppq = Math.max(70, Math.min(190, 30 * 960 / (dt[dt.length * .12 | 0] || 480)));
   const b = S.c.bars[0]; $('datos').textContent = [S.r.capo ? 'Cejilla en ' + S.r.capo : '', Math.round(motor.bpm(0)) + ' BPM', b.num + '/' + b.den, S.r.capo ? '' : S.r.tono].filter(Boolean).join(' · ');
@@ -36,7 +37,7 @@ function elegir(i) {
 }
 async function abrirBytes(bytes, nombre, guardado, lista) {
   if (lista) return poner(lista, guardado, bytes);
-  const c = await leer(bytes, nombre), id = guardado || 'c' + Date.now() + Math.random().toString(36).slice(2, 6); poner(c, id);
+  const c = banda(await leer(bytes, nombre)), id = guardado || 'c' + Date.now() + Math.random().toString(36).slice(2, 6); poner(c, id);
   if (!guardado) await G.guardar({ id, nombre, titulo: c.titulo, fecha: Date.now(), bytes });
 }
 async function subir(fs) {
@@ -46,7 +47,7 @@ async function subir(fs) {
     avisar('Abriendo ' + f.name + '…', 20000);
     try { await abrirBytes(new Uint8Array(await f.arrayBuffer()), f.name); bien++; } catch (e) { if (e.audio) { grabacion(f); return; } avisar(e.message, 8000); }
   }
-  if (bien) { $('hojaInf').close(); const q = S.r.quitadas, a = S.op[S.cual]; avisar(a.p.arreglo ? 'Lista. Armé un arreglo para guitarra con toda la canción' : q ? `Lista. Acomodé la música a la guitarra (${q} notas que una mano no alcanza quedaron fuera)` : 'Lista para tocar'); }
+  if (bien) { $('hojaInf').close(); const q = S.r.quitadas, a = S.op[S.cual]; avisar(a.p.arreglo ? 'Lista. Armé la versión para guitarra con toda la canción' : q ? `Lista. Acomodé la música a la guitarra (${q} notas que una mano no alcanza quedaron fuera)` : 'Lista para tocar'); }
 }
 
 // —— Grabaciones: separar, escuchar y armar la versión de guitarra ——
@@ -97,13 +98,13 @@ function verRepetir() {
   <button class="gr" data-a="norep" ${k ? '' : 'disabled'}>Dejar de repetir</button>`);
 }
 function verSonido() {
-  const otras = S.c.pistas.filter(p => !(S.op[S.cual].p.arreglo ? S.op[S.cual].p.usa : [S.op[S.cual].p]).includes(p));
+  const otras = resto(S.op[S.cual].p);
   mostrar('Sonido y guitarra', `${S.op.length > 1 ? `<h3>Qué toca la guitarra</h3><p>La opción de fingerstyle junta la melodía, el bajo y los acordes de toda la canción en una sola guitarra.</p>${S.op.map((o, i) => `<label class="sw"><span>${esc(o.n)}</span><input type="radio" name="pista" data-p="${i}" ${i === S.cual ? 'checked' : ''}></label>`).join('')}` : ''}
   ${motor.orig ? `<h3>Qué se oye</h3>${[['g', 'La guitarra'], ['o', 'La canción original'], ['l', 'Las dos juntas']].map(([m, n]) => `<label class="sw"><span>${n}</span><input type="radio" name="modo" data-m="${m}" ${m === motor.modo ? 'checked' : ''}></label>`).join('')}` : ''}
   <label class="sw"><span>Acompañamiento<small>${otras.length ? 'Que suenen también los otros instrumentos' : 'Esta canción solo trae la guitarra'}</small></span><input type="checkbox" id="sBanda" ${motor.banda ? 'checked' : ''} ${otras.length ? '' : 'disabled'}></label>
   <label class="sw"><span>Metrónomo<small>Un toque en cada pulso, para no perder el ritmo</small></span><input type="checkbox" id="sMetro" ${motor.metro ? 'checked' : ''}></label>
   <label class="sw"><span>Contar antes de empezar<small>Da los golpes de un compás para prepararte</small></span><input type="checkbox" id="sCuenta" ${cuenta ? 'checked' : ''}></label>
-  ${S.c.oido && !/^demo/.test(S.id) ? '<h3>Usarla en otro equipo</h3><p>Guarda la canción ya lista en un archivo, para no volver a separarla.</p><button class="gr" data-a="pasar">Pasar al celular</button>' : ''}
+  ${S.c.oido && !S.c.oido.partitura ? '<h3>Usarla en otro equipo</h3><p>Guarda la canción ya lista en un archivo, para no volver a separarla.</p><button class="gr" data-a="pasar">Pasar al celular</button>' : ''}
   <h3>Tamaño de los números</h3><div class="dos">${[['Normal', 1], ['Grande', 1.12], ['Muy grande', 1.35]].map(([n, z]) => `<button data-a="zoom" data-i="${z}" ${z === zoom ? 'class="cian"' : ''}>${n}</button>`).join('')}</div>`);
 }
 function verAyuda() {

@@ -54,7 +54,7 @@ export function digitar(notas, af = NORMAL, fijarOctava = false) {
       const key = ns.map(n => n.m).join();
       op = memo.get(key); if (!op) memo.set(key, op = formas(ns.map(n => n.m), af));
       if (op.length) break;
-      ns.splice(ns.length >> 1, 1); quitadas.n++; // se conservan siempre el bajo y la melodía
+      ns.splice(ns.length === 2 ? 0 : ns.length >> 1, 1); quitadas.n++; // la melodía nunca se quita; el bajo, solo si no hay otra salida
     }
     capas.push({ t: g.t, ns, op });
   }

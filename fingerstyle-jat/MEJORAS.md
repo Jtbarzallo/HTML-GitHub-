@@ -7,7 +7,8 @@ Revisar esta lista antes de cada cambio.
 
 ## Pendientes
 - [ ] Probar en el celular de Jorge
-- [ ] Probar con «No te vayas nunca» (falta el MP3)
+- [x] 2026-12-26: «No te vayas nunca» desde el MIDI de karaoke; opción «Fácil»
+- [ ] Probar una grabación real en MP3
 - [ ] Servidor propio que separe, para subir desde el celular sin que se caliente (pedido de Jorge)
 - [ ] Violines y trompetas por separado (motor «vientos» del Separador)
 - [ ] Oír un pedazo de la canción original y enseguida el mismo pedazo en guitarra (aprobado para Tablaturas JAT)

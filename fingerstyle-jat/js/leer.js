@@ -25,7 +25,8 @@ export async function leer(bytes, nombre = '') {
     c = deAlphaTab(at, s);
   }
   if (!c.pistas.some(p => !p.bateria && p.notas.length)) throw Error('El archivo abrió, pero no trae notas para tocar');
-  c.titulo ||= nombre.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Sin título';
+  if (/^(untitled|sin t[ií]tulo|no title|score|tempo track)?$/i.test((c.titulo || '').trim())) c.titulo = '';
+  c.titulo ||= nombre.replace(/\.[^.]+$/, '').replace(/[\s_-]*(www\.)?[\w-]+\.(com|net|org|es)\b/gi, '').replace(/[_-]+/g, ' ').trim() || 'Sin título';
   return c;
 }
 

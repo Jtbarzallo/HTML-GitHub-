@@ -2,6 +2,13 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 26 dic 2026 (noche) — «No te vayas nunca» en una sola guitarra
+**Qué mandó Jorge:** un MIDI de karaoke con 13 pistas (no un MP3). Trae cada instrumento escrito, así que no hay que separar nada.
+**Mejora:** cualquier MIDI o partitura con toda la banda pasa ahora por la misma versión de una guitarra que las grabaciones (`banda()` en `js/version.js`): voz como melodía, instrumentos solistas donde la voz calla, bajo, acordes, ritmo y golpes. Si está escrita al doble de velocidad (210), se cuenta como se marca con el pie (105).
+**Nuevo:** opción «Fácil: solo melodía y bajo». La melodía ya no se quita nunca al acomodarla (antes se perdían 10 notas de 505).
+**Resultado:** La menor, sin cejilla, 505 de 505 notas de la melodía, 10 notas de relleno fuera. El archivo no se sube a GitHub: tiene derechos de autor.
+**Prueba:** sonó sin errores en pantalla de celular simulado; los 392 archivos de antes siguen bien.
+
 ## 26 dic 2026 (tarde) — De la grabación (MP3) a una sola guitarra
 **Pedido de Jorge:** partir del MP3 y separar las pistas desde cero, encontrar los silencios, y que quede como «Joaquín Sabina tocando Mamma Mia de ABBA»: toda la canción en una guitarra, con golpes de caja y de mástil, y que la app la toque para oírla sin tener guitarra. El trabajo pesado **no** se hace en el celular (se calienta). Canción de prueba: «No te vayas nunca», José Luis Perales.
 **Aprobado:** centrarse en la voz como melodía, el bajo y el ritmo.
