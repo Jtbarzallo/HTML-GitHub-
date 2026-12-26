@@ -5,7 +5,11 @@ Revisar esta lista antes de cada cambio.
 - [x] 2026-12-26: primera versión (ver BITACORA.md)
 - [x] 2026-12-26: grabaciones MP3 a una sola guitarra, con golpes de caja y mástil
 
+- [x] 2026-12-26: guitarra real, golpes reales y solista que nunca se calla (pedido de Jorge, para todas las canciones)
+
 ## Pendientes
+- [ ] Elegir guitarra: española o de cuerdas de acero (propuesta)
+- [ ] Armónicos y rasgueado flamenco de dedos en los finales (propuesta)
 - [ ] Probar en el celular de Jorge
 - [x] 2026-12-26: «No te vayas nunca» desde el MIDI de karaoke; opción «Fácil»
 - [x] 2026-12-26: probada una grabación real en MP3

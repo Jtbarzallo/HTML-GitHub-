@@ -64,7 +64,7 @@ export function preparar(c, pista) {
     const w = G.slice(i, j).filter(g => !g.ras).flatMap(g => g.n); let top = -1;
     for (const n of w) top = Math.max(top, n.m);
     for (const g of G.slice(i, j)) for (const n of g.n) {
-      if (g.ras) n.voz = 'r';
+      if (g.ras) n.voz = n.voz === 'm' || n.voz === 'b' ? n.voz : 'r';
       else if (n.voz) { /* el arreglo ya lo sabe */ }
       else if (linea) n.voz = 'm';
       else if (n.s <= 2 && n === g.n[0] && n.m < top - 4) n.voz = 'b';
@@ -128,7 +128,7 @@ export function preparar(c, pista) {
   const top = m => [...m].sort((a, b) => b[1] - a[1])[0];
   const orden = [...dif.keys()].filter(q => dif[q] > 1.5).sort((a, b) => dif[b] - dif[a]), duros = [];
   for (const q of orden) { if (duros.length > 3) break; if (!duros.some(z => Math.abs(z.b - q) < 2 || porBar[z.b].map(g => g.n.map(n => n.s + '.' + n.f)).join() === porBar[q].map(g => g.n.map(n => n.s + '.' + n.f)).join())) duros.push({ b: q, x: dif[q] }); }
-  const cuenta = { b: 0, m: 0, a: 0, r: 0 }; for (const g of G) if (g.ras) cuenta.r++; else for (const n of g.n) cuenta[n.voz]++; cuenta.r += (pista.golpes || []).length;
+  const cuenta = { b: 0, m: 0, a: 0, r: 0 }; for (const g of G) if (g.ras) cuenta.r++; else for (const n of g.n) cuenta[n.voz]++; for (const g of G) if (g.ras) for (const n of g.n) if (n.voz !== 'r') cuenta[n.voz]++; cuenta.r += (pista.golpes || []).length;
   const tot = Object.values(cuenta).reduce((a, b) => a + b, 0) || 1, pct = {}; for (const v in cuenta) pct[v] = Math.round(cuenta[v] / tot * 100);
   const fin = c.bars.at(-1).t + c.bars.at(-1).len;
   return { af, ras: G.some(g => g.ras), capo: pista.capo || 0, G, notas: G.flatMap(g => g.n), porBar, acordes, tono, pct, cuenta, duros, rasgueo: top(pr), punteo: top(pp), quitadas, octava, fin, golpes: pista.golpes || [] };

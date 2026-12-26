@@ -2,6 +2,16 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 26 dic 2026 (noche 3) — Guitarra de verdad y un solista que no se calla
+**Lo que dijo Jorge:** «no suena a guitarra, suena como un sintetizador»; al comienzo le falta rasgueo; un artista en un escenario no se queda callado; tiene que usar todos los recursos para que la guitarra suene como una orquesta; los golpes de tapa y de mástil y el apagado deben sonar como los reales.
+**Mi error:** los golpes eran sonidos creados por computadora y había 15 muestras muy comprimidas para toda la guitarra. Eso lo pidió desde el principio y no se revisó.
+> 📌 **Reglas de Jorge para TODAS las canciones:** suena a guitarra real, con grabaciones reales; nunca se queda callada; donde la canción no trae guitarra, igual rasguea, arpegia o golpea; la guitarra hace de orquesta.
+
+**Sonidos nuevos** (`sonidos/LEEME.md`, uso libre CC0): guitarra española real grabada cuerda por cuerda con tres fuerzas (186 notas), golpes de caja y tapa, cuerdas contra el mástil, cuerdas apagadas y arrastre de dedos. Cada nota sale de la cuerda y el traste donde se toca. Mano humana: ni el tiempo ni la fuerza se repiten igual.
+**El solista** (`version()`): rasguea con el ritmo de esa parte de la canción en los comienzos, intermedios y partes fuertes; arpegia en las íntimas; golpes, rasgueo seco, redoble antes de cada parte, arrastres, ligados, vibrato y trémolo donde cantan los violines. El acorde se arma en la zona del mástil donde está la melodía.
+**Medido con «No te vayas nunca»:** el hueco más largo sin tocar es de 1 pulso. Color del sonido (graves a agudos): original 0 −4 −7 −8 −8; versión anterior 0 −3 −18 −21 −26; nueva 0 −1 −6 −6 −9.
+**Límites:** las tablaturas escritas para guitarra se tocan tal como están. Los golpes son de otra guitarra, de caja arqueada. Bajan 4,8 MB la primera vez.
+
 ## 26 dic 2026 (noche 2) — Prueba de fuego: «No te vayas nunca» desde el MP3
 **Pedido de Jorge:** que suene como la canción original. Mandó la grabación (4:20).
 **Separación:** la voz queda en silencio total en los intermedios. En la computadora tardó 3 minutos y medio.
