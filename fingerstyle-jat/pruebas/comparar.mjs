@@ -1,0 +1,10 @@
+// Compara lo oído con lo que de verdad se tocó: node comparar.mjs r.json verdad.json
+import fs from 'fs'; import { version } from '../js/version.js'; import { preparar } from '../js/analizar.js';
+const c = JSON.parse(fs.readFileSync(process.argv[2])).canciones[0].c, V = JSON.parse(fs.readFileSync(process.argv[3])), bpm = c.tempos.map(t => t.bpm).sort((a, b) => a - b)[c.tempos.length >> 1];
+console.log('bpm', bpm.toFixed(1), 'real', V.bpm, 'compás', c.bars[0].num, 'rejilla', c.oido.G, 'ini', c.oido.ini.toFixed(2), 'pistas', c.pistas.map(p => p.nombre + ':' + p.notas.length).join(' | '), 'ritmo', c.ritmo);
+const seg = t => { let s = 0, i = 0; for (; i < c.tempos.length - 1 && c.tempos[i + 1].t <= t; i++) s += (c.tempos[i + 1].t - c.tempos[i].t) / 960 * 60 / c.tempos[i].bpm; return c.oido.ini + s + (t - c.tempos[i].t) / 960 * 60 / c.tempos[i].bpm; };
+const V60 = 60 / V.bpm, m = c.pistas[0].notas, mide = (n, l, tol = .13) => { const ok = l.filter(([t, , p]) => n.some(x => Math.abs(seg(x.t) - t * V60) < tol && (x.m - p) % 12 === 0)).length, bien = n.filter(x => l.some(([t, , p]) => Math.abs(seg(x.t) - t * V60) < tol && (x.m - p) % 12 === 0)).length; return `oídas ${ok}/${l.length}, inventadas ${n.length - bien}/${n.length}`; };
+console.log('melodía', mide(m.filter(x => seg(x.t) > 48 * V60), V.P.voz)); const g = c.pistas.find(p => /^Guitarra/.test(p.nombre)); if (g) console.log('guitarra', mide(g.notas, V.P.guitarra));
+let bien = 0, tot = 0; V.ch.forEach((n, i) => { for (const q of [1, 3]) { const t = (i * 4 + q) * V60; let a; for (const z of c.acordes) if (seg(z.t) <= t) a = z; tot++; bien += a && (a.n === n || a.n.replace(/m?a?j?7$/, '') === n || a.n === n + '7'); } }); console.log('acordes', bien, 'de', tot, c.acordes.slice(0, 14).map(a => a.n).join(' '));
+const v = version(c), r = preparar(c, v); console.log('versión: notas', r.notas.length, 'cejilla', v.capo, 'pct', r.pct, 'quitadas', r.quitadas, 'golpes', v.golpes.length, v.golpes.slice(0, 4), 'uno en', (seg(0) / V60).toFixed(2), 'tonalidad', r.tono);
+console.log(r.porBar.slice(14, 17).map(b => b.map(g => g.n.map(n => (6 - n.s) + '/' + n.f + n.voz).join('+')).join('  ')).join('\n'));

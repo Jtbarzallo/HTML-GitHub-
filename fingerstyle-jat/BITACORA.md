@@ -2,6 +2,16 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 26 dic 2026 (tarde) — De la grabación (MP3) a una sola guitarra
+**Pedido de Jorge:** partir del MP3 y separar las pistas desde cero, encontrar los silencios, y que quede como «Joaquín Sabina tocando Mamma Mia de ABBA»: toda la canción en una guitarra, con golpes de caja y de mástil, y que la app la toque para oírla sin tener guitarra. El trabajo pesado **no** se hace en el celular (se calienta). Canción de prueba: «No te vayas nunca», José Luis Perales.
+**Aprobado:** centrarse en la voz como melodía, el bajo y el ritmo.
+**Cómo funciona:** `js/obrero.js` separa en 6 pistas con el motor de Separador de Pistas JAT (HT-Demucs 6, carpeta `motor/`); `js/escuchar.js` saca pulso, compás, acordes, melodía, ritmo y golpes; `js/version.js` arma la guitarra: elige cejilla, bajo con el pulgar, acordes con el ritmo de la canción y golpes. Donde la voz calla, la melodía la lleva el instrumento que más canta.
+**Fuera del celular:** se separa en una computadora y «Pasar al celular» guarda la canción lista en un archivo. En el celular avisa que calienta.
+**Prueba dura** con una balada inventada de 2:20 (`pruebas/inventar.py`): ritmo exacto, 96 de 96 acordes, 308 de 384 notas de guitarra, 66 de 108 de la voz (es una voz de sintetizador, que el motor confunde con otros instrumentos). La canción original y la guitarra van juntas con 9 milésimas de diferencia. Separar tardó unos 5 minutos en el navegador.
+**Mejorar Demucs:** se probó separar dos veces y promediar: tarda el doble y mejora 0,1 a 0,2 dB en unas pistas y empeora en otras. Descartado.
+**Límites:** violines y trompetas salen juntos. Falta oírlo con una canción real.
+**Respaldo:** la canción lista y su MP3 entran en «Guardar respaldo».
+
 ## 26 dic 2026 — Primera versión
 **Pedido de Jorge:** aplicación web para tocar en guitarra canciones a partir de archivos Guitar Pro, MIDI y MusicXML, estilo fingerstyle, con tablatura que corre, vertical y horizontal, y análisis de punteo y rasgueo. Mandó dos imágenes de referencia.
 **Decisión de Jorge:** suspender los arreglos de las otras aplicaciones; si esta sale bien, ya no serían necesarias.
@@ -20,5 +30,5 @@
 **Sonidos:** guitarra española de FreePats (CC0), los mismos de Tablaturas JAT, 15 notas en MP3. Se corrige la desafinación de cada grabación (hasta 25 centésimas).
 **Pruebas:** `pruebas/lectura.mjs` (492 archivos: 392 abren y se analizan, 98 no traen notas, 2 se rechazan con aviso; en lo que acomoda la app no quedó ninguna posición imposible), `pruebas/oido.py` (graba el sonido y busca cada nota), `pruebas/pantalla.py` (celular vertical, chico, acostado y computadora; respaldo ida y vuelta).
 **Respaldo:** botón «Guardar respaldo» en Canciones; baja un archivo con todas las canciones y se recupera con «Recuperar respaldo».
-**Límites:** no abre grabaciones (MP3). Los dedos, acordes y voces son calculados cuando el archivo no los trae.
+**Límites:** los dedos, acordes y voces son calculados cuando el archivo no los trae.
 **Ícono:** sello de cera roja con guitarra cromada, dibujado por código.

@@ -7,14 +7,14 @@ export const guardar = async c => { try { if (await op('readwrite', s => s.put(c
 export const borrar = async id => { mem.delete(id); try { await op('readwrite', s => s.delete(id)); } catch { } };
 export const pref = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('fsj-' + k)); localStorage.setItem('fsj-' + k, JSON.stringify(v)); } catch { return null; } };
 const a64 = b => { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
-export async function respaldar() {
-  const l = await lista(), data = JSON.stringify({ app: 'fingerstyle-jat', version: 1, canciones: l.map(c => ({ ...c, bytes: a64(c.bytes) })) }), f = new Date(), p = n => String(n).padStart(2, '0');
-  const filename = `Respaldo Fingerstyle JAT ${f.getFullYear()}-${p(f.getMonth() + 1)}-${p(f.getDate())}.json`;
+export async function respaldar(solo) {
+  const l = (await lista()).filter(c => !solo || c.id === solo), data = JSON.stringify({ app: 'fingerstyle-jat', version: 1, canciones: l.map(c => ({ ...c, bytes: a64(c.bytes) })) }), f = new Date(), p = n => String(n).padStart(2, '0');
+  const filename = solo ? `Cancion lista ${l[0].titulo.replace(/[^\p{L}\p{N} ._-]/gu, ' ').trim()}.json` : `Respaldo Fingerstyle JAT ${f.getFullYear()}-${p(f.getMonth() + 1)}-${p(f.getDate())}.json`;
   if (window.claude?.use) { const d = await window.claude.use('downloads'); if (!d) throw Error('Aquí no se puede descargar'); await d.save({ filename, data }); }
   else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); }
-  pref('respaldo', l.length ? Math.max(...l.map(c => c.fecha)) : 0); return l.length;
+  if (!solo) pref('respaldo', l.length ? Math.max(...l.map(c => c.fecha)) : 0); return l.length;
 }
 export async function restaurar(tx) {
-  const j = JSON.parse(tx); if (j.app !== 'fingerstyle-jat' || !Array.isArray(j.canciones)) throw Error('Ese archivo no es un respaldo de Fingerstyle JAT'); let n = 0;
-  for (const c of j.canciones) if (typeof c.id === 'string' && typeof c.bytes === 'string') { await guardar({ id: c.id, nombre: String(c.nombre), titulo: String(c.titulo), fecha: +c.fecha || 0, bytes: Uint8Array.from(atob(c.bytes), q => q.charCodeAt(0)) }); n++; } return n;
+  const j = JSON.parse(tx); if (j.app !== 'fingerstyle-jat' || !Array.isArray(j.canciones)) throw Error('Ese archivo no es un respaldo de Fingerstyle JAT'); let n = 0, u;
+  for (const c of j.canciones) if (typeof c.id === 'string' && typeof c.bytes === 'string') { await guardar({ id: c.id, nombre: String(c.nombre), titulo: String(c.titulo), fecha: +c.fecha || 0, bytes: Uint8Array.from(atob(c.bytes), q => q.charCodeAt(0)), ...(c.c?.pistas && c.c?.bars?.length && c.c?.tempos?.length ? { c: c.c } : {}) }); n++; u = c.id; } return { n, u };
 }

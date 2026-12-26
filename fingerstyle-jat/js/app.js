@@ -5,6 +5,7 @@ import { Motor, cargarSonidos, salida } from './sonido.js';
 import * as D from './dibujo.js';
 import * as G from './guardar.js';
 import { DEMOS } from './demos.js';
+import { version } from './version.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const motor = new Motor(), S = { motor, ppq: 96, c: null, r: null, cual: 0 };
@@ -16,6 +17,7 @@ const pinta = () => { sucio = true; };
 // —— Abrir una canción ——
 function opciones(c) { // qué se puede tocar: cada guitarra, o un arreglo con toda la canción
   const o = [], mel = c.pistas.filter(p => !p.bateria && p.prog < 112), guis = mel.filter(esGuitarra);
+  if (c.oido) { const v = version(c); if (v) return { o: [{ p: v, n: 'Fingerstyle: toda la canción en una guitarra' }, ...mel.map(p => ({ p, n: p.nombre }))], i: 0 }; }
   const ar = mel.length > 1 || mel.length === 1 && !guis.length ? arreglar(c) : null;
   for (const p of guis.concat(mel.filter(p => !guis.includes(p)))) o.push({ p, n: p.nombre || 'Pista ' + (c.pistas.indexOf(p) + 1) });
   if (ar?.notas.length) o.push({ p: ar, n: 'Arreglo fingerstyle' });
@@ -23,7 +25,7 @@ function opciones(c) { // qué se puede tocar: cada guitarra, o un arreglo con t
   const mejor = o.filter(x => guis.includes(x.p)).sort((a, b) => val(b) - val(a))[0];
   return { o, i: Math.max(0, mejor ? o.indexOf(mejor) : ar ? o.length - 1 : 0) };
 }
-function poner(c, id) { motor.parar(); const { o, i } = opciones(c); S.c = c; S.op = o; S.id = id; motor.voz = { b: true, m: true, a: true, r: true }; motor.banda = motor.sube = false; motor.vel = 1; S.pisada = null; elegir(i); $('titulo').textContent = c.titulo; G.pref('ultima', id); }
+function poner(c, id, audio) { motor.parar(); if (S.url) URL.revokeObjectURL(S.url); S.url = null; motor.orig = null; motor.modo = 'g'; if (audio && c.oido) { S.url = URL.createObjectURL(new Blob([audio])); motor.orig = new Audio(S.url); motor.ini = c.oido.ini; } const { o, i } = opciones(c); S.c = c; S.op = o; S.id = id; motor.voz = { b: true, m: true, a: true, r: true }; motor.banda = motor.sube = false; motor.vel = 1; S.pisada = null; elegir(i); $('titulo').textContent = c.titulo; G.pref('ultima', id); }
 function elegir(i) {
   const v = motor.vel; S.cual = i; const p = S.op[i].p; S.r = preparar(S.c, p); S.hk = S.rk = S.gk = null; S.v0 = 1;
   const usa = p.arreglo ? p.usa : [p]; motor.poner(S.c, S.r, S.c.pistas.filter(q => !usa.includes(q))); motor.vel = v;
@@ -32,17 +34,37 @@ function elegir(i) {
   const b = S.c.bars[0]; $('datos').textContent = [S.r.capo ? 'Cejilla en ' + S.r.capo : '', Math.round(motor.bpm(0)) + ' BPM', b.num + '/' + b.den, S.r.capo ? '' : S.r.tono].filter(Boolean).join(' · ');
   voces(); botones(); pinta();
 }
-async function abrirBytes(bytes, nombre, guardado) {
+async function abrirBytes(bytes, nombre, guardado, lista) {
+  if (lista) return poner(lista, guardado, bytes);
   const c = await leer(bytes, nombre), id = guardado || 'c' + Date.now() + Math.random().toString(36).slice(2, 6); poner(c, id);
   if (!guardado) await G.guardar({ id, nombre, titulo: c.titulo, fecha: Date.now(), bytes });
 }
 async function subir(fs) {
   let bien = 0; for (const f of fs) {
     if (f.size > 4e7) { avisar(`«${f.name}» pesa demasiado para ser una tablatura`); continue; }
+    if (/\.json$/i.test(f.name)) { try { const { n, u } = await G.restaurar(await f.text()), z = (await G.lista()).find(c => c.id === u); if (z) await abrirBytes(z.bytes, z.nombre, z.id, z.c); $('hojaInf').close(); avisar(n > 1 ? `Recuperadas ${n} canciones` : 'Lista para tocar'); } catch { avisar('Ese archivo no es una canción de Fingerstyle JAT', 7000); } continue; }
     avisar('Abriendo ' + f.name + '…', 20000);
-    try { await abrirBytes(new Uint8Array(await f.arrayBuffer()), f.name); bien++; } catch (e) { avisar(e.message, 8000); }
+    try { await abrirBytes(new Uint8Array(await f.arrayBuffer()), f.name); bien++; } catch (e) { if (e.audio) { grabacion(f); return; } avisar(e.message, 8000); }
   }
   if (bien) { $('hojaInf').close(); const q = S.r.quitadas, a = S.op[S.cual]; avisar(a.p.arreglo ? 'Lista. Armé un arreglo para guitarra con toda la canción' : q ? `Lista. Acomodé la música a la guitarra (${q} notas que una mano no alcanza quedaron fuera)` : 'Lista para tocar'); }
+}
+
+// —— Grabaciones: separar, escuchar y armar la versión de guitarra ——
+let obrero, audioF; const MOVIL = /android|iphone|ipad|mobile/i.test(navigator.userAgent);
+function grabacion(f) {
+  audioF = f; $('aviso').hidePopover();
+  mostrar('Pasar una grabación a guitarra', `<p>La aplicación separa la voz, el bajo, la batería, la guitarra, el piano y los demás instrumentos, escucha qué toca cada uno y arma una versión para una sola guitarra. Se hace una sola vez por canción.</p>
+  ${MOVIL ? '<p><b>Es un trabajo pesado y calienta el celular.</b> Mejor hazlo en una computadora: abre allá esta misma aplicación, sube la canción y al terminar toca «Pasar al celular».</p>' : '<p>Tarda varios minutos. Deja esta pestaña abierta.</p>'}
+  <button class="gr ${MOVIL ? '' : 'lleno'}" data-a="separar">${MOVIL ? 'Hacerlo aquí de todos modos' : 'Empezar'}</button>`);
+}
+async function separar() {
+  const f = audioF, bytes = new Uint8Array(await f.arrayBuffer()); mostrar('Pasando a guitarra', `<p id="oQue">Leyendo la canción</p><progress id="oBar" max="1" value="0"></progress><button class="gr" data-a="alto">Cancelar</button>`); $('hojaInf').oncancel = e => obrero && e.preventDefault();
+  let a; try { a = await new OfflineAudioContext(2, 44100, 44100).decodeAudioData(bytes.slice().buffer); } catch { $('hojaInf').close(); return avisar('No pude leer el sonido de ese archivo', 7000); }
+  if (a.duration > 900) { $('hojaInf').close(); return avisar('Es muy larga: máximo 15 minutos', 7000); } if (a.duration < 8) { $('hojaInf').close(); return avisar('Es muy corta: necesito al menos 8 segundos', 7000); }
+  const L = a.getChannelData(0).slice(), R = (a.numberOfChannels > 1 ? a.getChannelData(1) : a.getChannelData(0)).slice(); a = null; despierta(1);
+  obrero = new Worker(new URL('obrero.js', import.meta.url), { type: 'module' }); const fin = t => { obrero?.terminate(); obrero = null; despierta(0); $('hojaInf').close(); if (t) avisar(t, 9000); };
+  obrero.onerror = () => fin('No se pudo separar la canción en este equipo'); obrero.postMessage({ L, R, prueba: window.PRUEBA }, [L.buffer, R.buffer]);
+  obrero.onmessage = async ({ data: d }) => { if (d.P) { window.PISTAS = d.P; return; } if (d.e) return fin(d.e); if (d.c) { const c = d.c; c.titulo = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(); if (!version(c)) return fin('No encontré una melodía o acordes claros en esa grabación'); const id = 'c' + Date.now(); await G.guardar({ id, nombre: f.name, titulo: c.titulo, fecha: Date.now(), bytes, c }); poner(c, id, bytes); return fin('Lista. Esta es la versión para una guitarra'); } if ($('oBar')) { $('oBar').value = d.p; $('oQue').textContent = d.t; } };
 }
 
 // —— Hojas de información ——
@@ -50,7 +72,7 @@ function mostrar(t, html) { $('hTit').textContent = t; $('hCuerpo').innerHTML = 
 const FIRMA = `<div class="firma"><svg viewBox="0 0 150 22"><path d="M4 9q12-9 24 0t24 0 24 0 24 0 24 0 22 0M16 17q12-7 24 0t24 0 24 0 24 0 22 0"/></svg><b><i>Jan</i>Oceans</b><br>JAT – Jorge Andrés Toledo<br>Cuenca, Ecuador · diciembre de 2026</div>`;
 async function verCanciones() {
   const l = await G.lista(), pend = l.some(c => c.fecha > (G.pref('respaldo') || 0));
-  mostrar('Canciones', `<div class="zona"><button class="gr lleno" data-a="subir">Subir una canción</button><p>Archivos de Guitar Pro, MIDI o MusicXML. En computadora también puedes arrastrarlos a la pantalla.</p></div>
+  mostrar('Canciones', `<div class="zona"><button class="gr lleno" data-a="subir">Subir una canción</button><p>Tablaturas (Guitar Pro, MIDI, MusicXML) o grabaciones (MP3). En computadora también puedes arrastrarlos a la pantalla.</p></div>
   <h3>Para empezar</h3>${DEMOS.map(d => `<div class="fila"><button class="n" data-a="demo" data-i="${d.id}">${d.titulo}<small>${d.sub}</small></button></div>`).join('')}
   <h3>Tus canciones</h3>${l.length ? l.map(c => `<div class="fila"><button class="n" data-a="abrir" data-i="${esc(c.id)}">${esc(c.titulo)}<small>${esc(c.nombre)}</small></button><button class="red" data-a="borrar" data-i="${esc(c.id)}" aria-label="Quitar ${esc(c.titulo)}">✕</button></div>`).join('') : '<p>Las que subas se quedan guardadas aquí.</p>'}
   <h3>Respaldo</h3><p>${l.length ? pend ? 'Tienes canciones nuevas sin respaldar. ' : 'Todo está respaldado. ' : ''}El respaldo es un archivo que se guarda en tus Descargas: si se borran los datos del navegador, con él recuperas todas tus canciones.</p>
@@ -59,7 +81,7 @@ async function verCanciones() {
 const nBar = t => S.c.bars.findIndex(b => t < b.t + b.len);
 function verAnalisis() {
   const r = S.r, c = S.c, vistos = new Map(); for (const a of r.acordes) if (a.r >= 0 && !vistos.has(a.n)) vistos.set(a.n, a);
-  const mel = r.notas.filter(n => n.voz === 'm').slice(0, 48); let h = `<p>Tonalidad: <b>${r.tono}</b>. ${r.cuenta.r ? 'Lleva rasgueo' + (r.pct.r < 60 ? ' y punteo' : '') : 'Es de punteo, sin rasgueo'}.</p>`;
+  const mel = r.notas.filter(n => n.voz === 'm').slice(0, 48); let h = `<p>Tonalidad: <b>${r.tono}</b>. ${r.ras ? 'Lleva rasgueo' + (r.pct.r < 60 ? ' y punteo' : '') : 'Es de punteo, sin rasgueo'}.${r.capo ? ` Va con la cejilla en el traste ${r.capo}: los trastes y las figuras se cuentan desde ella.` : ''}</p>`;
   if (r.duros.length) h += `<h3>Los cambios más difíciles</h3><p>Al tocar uno, ese pedazo se repite despacio (60%) y sube solo la velocidad en cada vuelta.</p>${r.duros.map(d => `<div class="fila"><button class="n" data-a="duro" data-i="${d.b}">Compás ${d.b + 1}<small>${esc(razon(d.b))}</small></button><button class="cian pild" data-a="duro" data-i="${d.b}">Practicar</button></div>`).join('')}`;
   if (r.rasgueo) { const [m, p] = r.rasgueo[0].split('|'), q = +m.split('/')[1] === 8 ? 2 : 4; h += `<h3>Rasgueo que más se usa</h3><p>↓ la mano baja, ↑ sube, x golpe apagado. Con raya abajo: el pulso del pie.</p><div class="pat">${p.split(',').map((x, i) => `<span${i % q ? '' : ' class="t"'}>${x || '·'}</span>`).join('')}</div>`; }
   if (r.punteo) h += `<h3>Punteo que más se usa</h3><p>Letra = dedo de la mano derecha: p pulgar, i índice, m medio, a anular. Número = cuerda.</p><div class="pun">${r.punteo[0].split(' ').slice(0, 24).map(x => `<span>${x.split('+').map(y => y === '↓' ? y : `${y[0]}<small>${y.slice(1)}ª</small>`).join(' + ')}</span>`).join('')}</div>`;
@@ -76,10 +98,12 @@ function verRepetir() {
 }
 function verSonido() {
   const otras = S.c.pistas.filter(p => !(S.op[S.cual].p.arreglo ? S.op[S.cual].p.usa : [S.op[S.cual].p]).includes(p));
-  mostrar('Sonido y guitarra', `${S.op.length > 1 ? `<h3>Qué toca la guitarra</h3><p>«Arreglo fingerstyle» junta la melodía, el bajo y los acordes de toda la canción en una sola guitarra.</p>${S.op.map((o, i) => `<label class="sw"><span>${esc(o.n)}</span><input type="radio" name="pista" data-p="${i}" ${i === S.cual ? 'checked' : ''}></label>`).join('')}` : ''}
+  mostrar('Sonido y guitarra', `${S.op.length > 1 ? `<h3>Qué toca la guitarra</h3><p>La opción de fingerstyle junta la melodía, el bajo y los acordes de toda la canción en una sola guitarra.</p>${S.op.map((o, i) => `<label class="sw"><span>${esc(o.n)}</span><input type="radio" name="pista" data-p="${i}" ${i === S.cual ? 'checked' : ''}></label>`).join('')}` : ''}
+  ${motor.orig ? `<h3>Qué se oye</h3>${[['g', 'La guitarra'], ['o', 'La canción original'], ['l', 'Las dos juntas']].map(([m, n]) => `<label class="sw"><span>${n}</span><input type="radio" name="modo" data-m="${m}" ${m === motor.modo ? 'checked' : ''}></label>`).join('')}` : ''}
   <label class="sw"><span>Acompañamiento<small>${otras.length ? 'Que suenen también los otros instrumentos' : 'Esta canción solo trae la guitarra'}</small></span><input type="checkbox" id="sBanda" ${motor.banda ? 'checked' : ''} ${otras.length ? '' : 'disabled'}></label>
   <label class="sw"><span>Metrónomo<small>Un toque en cada pulso, para no perder el ritmo</small></span><input type="checkbox" id="sMetro" ${motor.metro ? 'checked' : ''}></label>
   <label class="sw"><span>Contar antes de empezar<small>Da los golpes de un compás para prepararte</small></span><input type="checkbox" id="sCuenta" ${cuenta ? 'checked' : ''}></label>
+  ${S.c.oido && !/^demo/.test(S.id) ? '<h3>Usarla en otro equipo</h3><p>Guarda la canción ya lista en un archivo, para no volver a separarla.</p><button class="gr" data-a="pasar">Pasar al celular</button>' : ''}
   <h3>Tamaño de los números</h3><div class="dos">${[['Normal', 1], ['Grande', 1.12], ['Muy grande', 1.35]].map(([n, z]) => `<button data-a="zoom" data-i="${z}" ${z === zoom ? 'class="cian"' : ''}>${n}</button>`).join('')}</div>`);
 }
 function verAyuda() {
@@ -88,6 +112,7 @@ function verAyuda() {
   mostrar('Para qué sirve cada cosa', f(cu + n(34, 14, 3, C.m) + n(64, 50, 0, C.b) + `<path d="M34 2v58" stroke="${C.m}"/>`, 'Cada línea es una cuerda; la de arriba es la más delgada (1ª). El número es el traste que pisas; 0 es la cuerda al aire. Se toca cuando llega a la raya celeste.')
     + f(n(18, 20, 3, C.b) + n(18, 46, 7, C.m) + n(62, 20, 0, C.a) + n(62, 46, 2, C.r) + `<g fill="#f3f6f8" stroke="none" font-size="11"><text x="30" y="24">bajo</text><text x="30" y="50">canto</text></g>`, 'Colores: naranja el bajo (pulgar), celeste la melodía, verde el arpegio, rosado el rasgueo. Toca su tarjeta para callar o volver a oír esa parte.')
     + f(`<g fill="${C.b}" stroke="none" font-size="22" font-weight="800"><text x="10" y="40">p</text><text x="32" y="40">i</text><text x="48" y="40">m</text><text x="74" y="40">a</text></g>`, 'Dedos de la mano derecha: p pulgar, i índice, m medio, a anular.')
+    + f(`<g fill="${C.r}" stroke="none" font-size="14" font-weight="700" text-anchor="middle"><text x="46" y="20">caja</text><text x="46" y="39">mástil</text><text x="46" y="57">tapa</text></g>`, 'Golpes: «caja» es un golpe con la palma en la madera; «mástil», una palmada a las cuerdas contra los trastes; «tapa», con los dedos en la madera de adelante.')
     + f(n(24, 32, 1, C.m) + n(46, 32, 2, C.m) + n(68, 32, 3, C.m), 'En la guitarra dibujada, el círculo celeste dice qué dedo izquierdo pisa: 1 índice, 2 medio, 3 anular, 4 meñique. El círculo punteado es la nota que viene.')
     + f(`<path d="m24 18-12 14 12 14M68 18l12 14-12 14" stroke="#f3f6f8" stroke-width="3"/><text x="46" y="37" font-size="13" text-anchor="middle" fill="#f3f6f8" stroke="none">nota</text>`, 'Avanza o retrocede una nota a la vez. Suena y te dice qué cuerda, qué traste y qué dedo.')
     + f(`<path d="M22 24h44a10 10 0 0 1 0 20H26M30 14 20 24l10 10" stroke="${C.m}" stroke-width="3"/>`, '«Repetir» toca el mismo pedazo una y otra vez para practicarlo.')
@@ -96,7 +121,7 @@ function verAyuda() {
 }
 
 // —— Reproducción ——
-function voces() { $('voces').innerHTML = VOZ.map(([v, n]) => `<button class="voz" style="--c:var(--${v})" data-v="${v}" aria-pressed="${motor.voz[v]}"${S.r.cuenta[v] ? '' : ' disabled'}><span>${n}</span><i>${'<s></s>'.repeat(6)}</i><small>${S.r.pct[v]}%</small></button>`).join(''); }
+function voces() { $('voces').innerHTML = VOZ.map(([v, n]) => `<button class="voz" style="--c:var(--${v})" data-v="${v}" aria-pressed="${motor.voz[v]}"${S.r.cuenta[v] ? '' : ' disabled'}><span>${v === 'r' && !S.r.ras && S.r.golpes.length ? 'Golpes' : n}</span><i>${'<s></s>'.repeat(6)}</i><small>${S.r.pct[v]}%</small></button>`).join(''); }
 function botones() {
   $('icoTocar').setAttribute('d', motor.on ? 'M7 4h3v16H7zM14 4h3v16h-3z' : 'M7 4v16l13-8z'); $('bTocar').setAttribute('aria-label', motor.on ? 'Pausa' : 'Tocar');
   $('vel').textContent = Math.round(motor.vel * 100) + '%'; $('bRepetir').setAttribute('aria-pressed', !!motor.bucle); $('bRepetir').textContent = motor.bucle ? 'Repitiendo' : 'Repetir'; $('bHoja').textContent = hoja ? 'Correr' : 'Ver hoja'; document.body.classList.toggle('hoja', hoja); pinta();
@@ -122,12 +147,13 @@ function linea(M, t) {
   else if (ac) h = `<span class="c">${esc(ac.n)}</span><span>${enEspanol(ac)}</span>${nx ? `<span class="s">viene <b>${esc(nx.n)}</b> ${enEspanol(nx)}</span>` : ''}`;
   if (h !== lineaAnt) { $('linea').innerHTML = lineaAnt = h; }
 }
-let nivel = { b: 0, m: 0, a: 0, r: 0 }, gAnt = -1;
+let nivel = { b: 0, m: 0, a: 0, r: 0 }, gAnt = -1, goA = -1;
 function cuadro() {
   requestAnimationFrame(cuadro); if (!S.r || !motor.on && !sucio) return; sucio = false;
   const t = motor.ahora(), M = D.manos(S, t), an = matchMedia('(orientation:landscape)').matches;
   aSitio = hoja ? D.hoja($('tab'), S, t, zoom) : D.tabla($('tab'), S, t, an && innerHeight > 600 ? 1.9 : zoom * 1.15);
   D.resumen($('resumen'), S, t); if (!hoja) (an ? D.mastil : D.guitarra)($('guitarra'), S, t, M); linea(M, t);
+  { const k = D.golpeEn(S, t); if (k !== goA) { goA = k; if (k >= 0 && motor.on) nivel.r = 6; } }
   if (M.i !== gAnt) { gAnt = M.i; if (M.cur && M.cur.t + 200 > t) for (const n of M.cur.n) if (motor.voz[n.voz]) nivel[n.voz] = 3 + n.v * 3.4; }
   for (const b of $('voces').children) { const v = b.dataset.v, k = Math.round(nivel[v]); if (b.k !== k) { b.k = k;[...b.querySelectorAll('s')].forEach((s, i) => { s.style.height = 30 + i * 14 + '%'; s.className = i < k ? 'on' : ''; }); } nivel[v] = Math.max(0, nivel[v] - .16); if (nivel[v] && !motor.on) sucio = true; }
 }
@@ -135,20 +161,22 @@ function cuadro() {
 // —— Toques ——
 $('archivo').accept = /android/i.test(navigator.userAgent) ? '' : TIPOS; // Android esconde los .gp si se le pone filtro
 $('archivo').onchange = e => { const f = [...e.target.files]; e.target.value = ''; subir(f); };
-$('archivoResp').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const n = await G.restaurar(await f.text()); G.pref('respaldo', Date.now()); avisar(`Recuperadas ${n} canciones`); verCanciones(); } catch (x) { avisar(x instanceof SyntaxError ? 'Ese archivo no es un respaldo de Fingerstyle JAT' : x.message); } };
+$('archivoResp').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const { n } = await G.restaurar(await f.text()); G.pref('respaldo', Date.now()); avisar(`Recuperadas ${n} canciones`); verCanciones(); } catch (x) { avisar(x instanceof SyntaxError ? 'Ese archivo no es un respaldo de Fingerstyle JAT' : x.message); } };
 $('bCanciones').onclick = verCanciones; $('bAyuda').onclick = verAyuda; $('bAnalisis').onclick = verAnalisis; $('bRepetir').onclick = verRepetir; $('bSonido').onclick = verSonido;
 $('bHoja').onclick = () => { hoja = !hoja; G.pref('hoja', hoja); botones(); }; $('bTocar').onclick = tocar; $('bAnt').onclick = () => paso(-1); $('bSig').onclick = () => paso(1);
 $('bAtras').onclick = () => { S.pisada = null; motor.ir(motor.bucle ? motor.bucle[0] : 0); pinta(); };
 const vel = async d => { await motor.velocidad(Math.round((motor.vel + d) * 20) / 20); botones(); }; $('bLento').onclick = () => vel(-.05); $('bRapido').onclick = () => vel(.05);
 $('voces').onclick = e => { const b = e.target.closest('.voz'); if (!b) return; const v = b.dataset.v; motor.voz[v] = !motor.voz[v]; b.setAttribute('aria-pressed', motor.voz[v]); };
 $('hCerrar').onclick = () => $('hojaInf').close(); $('hojaInf').onclick = e => { if (e.target === $('hojaInf')) $('hojaInf').close(); };
-$('hCuerpo').onchange = e => { const t = e.target; if (t.id === 'sBanda') motor.banda = t.checked; else if (t.id === 'sMetro') motor.metro = t.checked; else if (t.id === 'sCuenta') G.pref('cuenta', cuenta = t.checked); else if (t.id === 'sSube') motor.sube = t.checked; else if (t.dataset.p) { elegir(+t.dataset.p); verSonido(); } };
+$('hCuerpo').onchange = e => { const t = e.target; if (t.id === 'sBanda') motor.banda = t.checked; else if (t.id === 'sMetro') motor.metro = t.checked; else if (t.id === 'sCuenta') G.pref('cuenta', cuenta = t.checked); else if (t.id === 'sSube') motor.sube = t.checked; else if (t.dataset.m) { const o = motor.on; motor.parar(); motor.modo = t.dataset.m; if (o) motor.tocar(); } else if (t.dataset.p) { elegir(+t.dataset.p); verSonido(); } };
 $('hCuerpo').onclick = async e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = b.dataset.i;
   try {
     if (a === 'subir') $('archivo').click(); else if (a === 'rest') $('archivoResp').click();
     else if (a === 'demo') { poner(DEMOS.find(d => d.id === i).hacer(), i); $('hojaInf').close(); }
-    else if (a === 'abrir') { const c = (await G.lista()).find(c => c.id === i); await abrirBytes(c.bytes, c.nombre, i); $('hojaInf').close(); }
+    else if (a === 'abrir') { const c = (await G.lista()).find(c => c.id === i); await abrirBytes(c.bytes, c.nombre, i, c.c); $('hojaInf').close(); }
+    else if (a === 'separar') await separar(); else if (a === 'alto') { obrero?.terminate(); obrero = null; despierta(0); $('hojaInf').close(); }
+    else if (a === 'pasar') { await G.respaldar(S.id); avisar('Pásate ese archivo al celular y ábrelo con «Subir una canción»', 8000); }
     else if (a === 'borrar') { if (b.dataset.si) { await G.borrar(i); verCanciones(); } else { b.dataset.si = 1; b.textContent = '¿Quitar?'; b.style.width = '92px'; } }
     else if (a === 'resp') { const n = await G.respaldar(); avisar(`Respaldo de ${n} ${n === 1 ? 'canción' : 'canciones'} listo`); verCanciones(); }
     else if (a === 'rep') await repetir(Math.max(0, nBar(Math.min(motor.ahora(), S.r.fin - 1))), +i, 0); else if (a === 'norep') { motor.bucle = null; motor.sube = false; if (motor.on) await motor.ir(motor.ahora()); $('hojaInf').close(); botones(); }
@@ -170,6 +198,6 @@ new ResizeObserver(pinta).observe(document.body); addEventListener('resize', () 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (motor.on) despierta(1); pinta(); } });
 
 const u = G.pref('ultima'); poner(DEMOS[0].hacer(), DEMOS[0].id); requestAnimationFrame(cuadro);
-{ const d = DEMOS.find(d => d.id === u); G.pref('ultima', u); if (d) poner(d.hacer(), d.id); else if (u) G.lista().then(l => { const c = l.find(c => c.id === u); if (c) return abrirBytes(c.bytes, c.nombre, u); }).catch(() => { }); }
+{ const d = DEMOS.find(d => d.id === u); G.pref('ultima', u); if (d) poner(d.hacer(), d.id); else if (u) G.lista().then(l => { const c = l.find(c => c.id === u); if (c) return abrirBytes(c.bytes, c.nombre, u, c.c); }).catch(() => { }); }
 if ('serviceWorker' in navigator && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js');
 window.FSJ = { S, motor, abrirBytes, repetir, salida, cargarSonidos }; // para las pruebas

@@ -1,0 +1,3 @@
+- `seis0.bin` + `seis1.bin`: HT-Demucs 6 (Meta, licencia MIT) convertido en Separador de Pistas JAT, partido en dos.
+- `notas.bin`: Basic Pitch (Spotify, licencia Apache 2.0).
+- `ort*`: ONNX Runtime Web 1.23.0 (Microsoft, licencia MIT).

@@ -29,7 +29,7 @@ export function cargarSonidos() {
 }
 
 export class Motor {
-  constructor() { this.vel = 1; this.voz = { b: true, m: true, a: true, r: true }; this.banda = false; this.metro = false; this.bucle = null; this.sube = false; this.pos = 0; this.on = false; this.vivas = new Set(); this.alFin = () => {}; this.alVuelta = () => {}; }
+  constructor() { this.vel = 1; this.voz = { b: true, m: true, a: true, r: true }; this.banda = false; this.metro = false; this.bucle = null; this.sube = false; this.modo = 'g'; this.ini = 0; this.pos = 0; this.on = false; this.vivas = new Set(); this.alFin = () => {}; this.alVuelta = () => {}; }
   poner(c, r, resto) {
     this.parar(); this.pos = 0; this.bucle = null;
     let s = 0; this.mapa = c.tempos.map((x, i, a) => { if (i) s += (x.t - a[i - 1].t) / 960 * 60 / a[i - 1].bpm; return { t: x.t, s, bpm: x.bpm }; });
@@ -38,7 +38,7 @@ export class Motor {
     for (const g of r.G) g.n.forEach((n, i) => { // rasgueo: las cuerdas salen una tras otra
       const k = g.ras ? (g.dir > 0 ? i : g.n.length - 1 - i) : 0; this.ev.push({ t: g.t, d: n.d, n, ret: g.ras ? k * .011 : 0, ras: g.ras, dir: g.dir });
     });
-    for (const x of r.golpes) this.ev.push({ t: x.t, golpe: 1 });
+    for (const x of r.golpes) this.ev.push({ t: x.t, golpe: x.k, v: x.v });
     this.ev.sort((a, b) => a.t - b.t);
     this.res = resto.flatMap(p => p.notas.map(n => ({ t: n.t, d: n.d, n, p }))).sort((a, b) => a.t - b.t);
     this.pul = c.bars.flatMap(b => { const p = b.den === 8 && b.num % 3 === 0 ? 1440 : 3840 / b.den, o = []; for (let t = 0; t < b.len - 10; t += p) o.push({ t: b.t + t, f: !t }); return o; });
@@ -48,7 +48,7 @@ export class Motor {
   bpm(t = this.ahora()) { let x = this.mapa[0].bpm; for (const m of this.mapa) if (m.t <= t) x = m.bpm; return x; }
   ahora() {
     if (!this.on) return this.pos;
-    const q = ctx.currentTime - (ctx.outputLatency || 0); while (this.an.length > 1 && this.an[1].c <= q) { this.an.shift(); this.alVuelta(); }
+    const q = ctx.currentTime - (ctx.outputLatency || 0); while (this.an.length > 1 && this.an[1].c <= q) { this.an.shift(); if (this.orig && this.modo !== 'g') { this.orig.playbackRate = this.an[0].v; this.orig.currentTime = this.ini + this.an[0].s; } this.alVuelta(); }
     const a = this.an[0]; return Math.min(this.fin, this.tick(Math.max(a.s, a.s + (q - a.c) * a.v)));
   }
   async tocar(cuenta) {
@@ -58,6 +58,7 @@ export class Motor {
     if (this.bucle && (this.pos < this.bucle[0] || this.pos >= this.bucle[1] - 20)) this.pos = this.bucle[0];
     let c = ctx.currentTime + .12;
     if (cuenta) { const p = 60 / this.bpm(this.pos) / this.vel, n = cuenta; for (let i = 0; i < n; i++) this.clic(c + i * p, !i, .5); c += n * p; }
+    if (this.modo !== 'g' && this.orig) { const o = this.orig; o.playbackRate = this.vel; o.preservesPitch = true; o.currentTime = Math.max(0, this.ini + this.seg(this.pos)); this.tO = setTimeout(() => o.play().catch(() => { }), Math.max(0, (c - ctx.currentTime) * 1000)); } gGui.gain.value = this.modo === 'o' ? 0 : 1;
     this.on = true; this.an = [{ c, s: this.seg(this.pos), v: this.vel }]; this.pone(this.pos);
     this.reloj = setInterval(() => this.agenda(), 40); this.agenda();
   }
@@ -77,7 +78,7 @@ export class Motor {
     }
   }
   guitarra(e, c, r = 1) {
-    if (e.golpe) return this.golpe(c, .7);
+    if (e.golpe) return this.voz.r && this.golpe(c, e.v, e.golpe);
     const n = e.n; if (!this.voz[n.voz]) return;
     const d = e.d / 960 * 60 / this.bpm(e.t) / r;
     this.cuerda(n, c + e.ret * (e.dir < 0 ? .8 : 1), e.ras ? d : Math.max(d, .3), n.v * (e.ras ? .5 : n.voz === 'm' ? 1 : n.voz === 'b' ? .85 : .6));
@@ -86,13 +87,18 @@ export class Motor {
     let s = bufs[0]; for (const x of bufs) if (Math.abs(x.m - n.m) < Math.abs(s.m - n.m)) s = x;
     const o = ctx.createBufferSource(), g = ctx.createGain(); o.buffer = s.b; o.playbackRate.value = 2 ** ((n.m - s.m) / 12);
     let sa = o; const vol = v * s.g * (n.ho ? .7 : 1);
-    if (n.x || n.pm) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = n.x ? 700 : 1100; o.connect(f); sa = f; d = n.x ? .05 : Math.min(d, .22); if (n.x) this.golpe(c, v * .35); }
+    if (n.x || n.pm) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = n.x ? 700 : 1100; o.connect(f); sa = f; d = n.x ? .05 : Math.min(d, .22); if (n.x === 1) this.golpe(c, v * .35); }
     sa.connect(g); g.connect(gGui); g.gain.setValueAtTime(vol, c); g.gain.setValueAtTime(vol, c + d); g.gain.setTargetAtTime(0, c + d, n.x ? .02 : .07);
     if (n.sl && !n.x) o.playbackRate.setTargetAtTime(o.playbackRate.value * 1.06, c + d * .8, .05);
     o.start(c, s.ini); o.stop(c + d + .5); this.guarda(o);
   }
   guarda(o) { this.vivas.add(o); o.onended = () => this.vivas.delete(o); }
-  golpe(c, v) { const o = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.buffer = ruido; f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 3; o.connect(f); f.connect(g); g.connect(gGui); g.gain.setValueAtTime(v, c); g.gain.exponentialRampToValueAtTime(.001, c + .13); o.start(c); o.stop(c + .15); this.guarda(o); }
+  golpe(c, v, k = 'apagado') { // cada parte de la guitarra resuena distinto
+    const M = { caja: [[92, 1, .16], [184, .55, .1], [262, .25, .06]], tapa: [[205, .8, .09], [330, .5, .06], [540, .3, .04]], 'mástil': [[165, .35, .05], [410, .2, .03]], apagado: [] }[k] || [], g = ctx.createGain(); g.gain.value = v; g.connect(gGui);
+    for (const [f, a, d] of M) { const o = ctx.createOscillator(), h = ctx.createGain(); o.frequency.setValueAtTime(f * 1.12, c); o.frequency.exponentialRampToValueAtTime(f, c + .02); h.gain.setValueAtTime(0, c); h.gain.linearRampToValueAtTime(a, c + .002); h.gain.setTargetAtTime(0, c + .002, d / 2); o.connect(h); h.connect(g); o.start(c); o.stop(c + d * 5); this.guarda(o); }
+    const R = { caja: ['lowpass', 380, 1, .5, .05], tapa: ['bandpass', 900, .8, .5, .035], 'mástil': ['bandpass', 2600, .7, .75, .035], apagado: ['lowpass', 420, 3, .8, .09] }[k] || ['lowpass', 500, 1, .6, .05], o = ctx.createBufferSource(), f = ctx.createBiquadFilter(), h = ctx.createGain(); o.buffer = ruido; f.type = R[0]; f.frequency.value = R[1]; f.Q.value = R[2]; o.connect(f); f.connect(h); h.connect(g); h.gain.setValueAtTime(R[3], c); h.gain.setTargetAtTime(0, c, R[4] / 2); o.start(c); o.stop(c + .28); this.guarda(o);
+    if (k === 'mástil') for (const m of [45, 50, 55]) this.cuerda({ m, x: 2 }, c, .05, v * .5); // las cuerdas chocan con los trastes
+  }
   clic(c, f, v) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f ? 1500 : 1000; o.connect(g); g.connect(gMet); g.gain.setValueAtTime(v, c); g.gain.exponentialRampToValueAtTime(.001, c + .06); o.start(c); o.stop(c + .07); this.guarda(o); }
   instrumento(e, c, r) {
     if (e.p.mudo || this.vivas.size > 90) return; const n = e.n, d = Math.min(4, e.d / 960 * 60 / this.bpm(e.t) / r);
@@ -106,9 +112,9 @@ export class Motor {
     o.type = largo ? 'sawtooth' : 'triangle'; o.frequency.value = 440 * 2 ** ((n.m - 69) / 12); f.type = 'lowpass'; f.frequency.value = largo ? 1400 : 2600; o.connect(f); f.connect(g); g.connect(gBan);
     g.gain.setValueAtTime(0, c); g.gain.linearRampToValueAtTime(v, c + (largo ? .04 : .006)); if (!largo) g.gain.setTargetAtTime(v * .25, c + .01, .5); g.gain.setTargetAtTime(0, c + d, .05); o.start(c); o.stop(c + d + .35); this.guarda(o);
   }
-  async sonar(g) { contexto(); await ctx.resume(); await cargarSonidos(); this.calla(); const c = ctx.currentTime + .02; g.n.forEach((n, i) => { const k = g.ras ? (g.dir > 0 ? i : g.n.length - 1 - i) * .02 : 0; this.cuerda(n, c + k, Math.max(.8, Math.min(2.2, g.d / 960 * .7)), n.v * (g.ras ? .55 : .95)); }); }
+  async sonar(g) { contexto(); await ctx.resume(); await cargarSonidos(); this.calla(); gGui.gain.value = 1; const c = ctx.currentTime + .02; g.n.forEach((n, i) => { const k = g.ras ? (g.dir > 0 ? i : g.n.length - 1 - i) * .02 : 0; this.cuerda(n, c + k, Math.max(.8, Math.min(2.2, g.d / 960 * .7)), n.v * (g.ras ? .55 : .95)); }); }
   calla() { for (const o of this.vivas) try { o.stop(); } catch { } this.vivas.clear(); }
-  parar() { if (!this.on) return; const p = this.ahora(); this.on = false; clearInterval(this.reloj); this.calla(); this.pos = p; }
+  parar() { if (!this.on) return; const p = this.ahora(); this.on = false; clearInterval(this.reloj); clearTimeout(this.tO); this.orig?.pause(); this.calla(); this.pos = p; }
   async ir(t) { const o = this.on; if (o) this.parar(); this.pos = Math.max(0, Math.min(this.fin, t)); if (o) await this.tocar(); }
   async velocidad(v) { const o = this.on; if (o) this.parar(); this.vel = Math.max(.25, Math.min(1.5, v)); if (o) await this.tocar(); }
 }

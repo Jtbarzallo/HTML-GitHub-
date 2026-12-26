@@ -2,7 +2,7 @@
 import { digitar, grupos, NORMAL } from './digitar.js';
 export const PC = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const ES = ['Do', 'Do sostenido', 'Re', 'Mi bemol', 'Mi', 'Fa', 'Fa sostenido', 'Sol', 'La bemol', 'La', 'Si bemol', 'Si'];
-const CLASES = [['', [0, 4, 7], 'mayor'], ['m', [0, 3, 7], 'menor'], ['7', [0, 4, 7, 10], 'séptima'], ['m7', [0, 3, 7, 10], 'menor séptima'], ['maj7', [0, 4, 7, 11], 'mayor séptima'], ['dim', [0, 3, 6], 'disminuido']];
+export const CLASES = [['', [0, 4, 7], 'mayor'], ['m', [0, 3, 7], 'menor'], ['7', [0, 4, 7, 10], 'séptima'], ['m7', [0, 3, 7, 10], 'menor séptima'], ['maj7', [0, 4, 7, 11], 'mayor séptima'], ['dim', [0, 3, 6], 'disminuido']];
 export const nota = m => PC[m % 12];
 const MANO = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
 export const enEspanol = a => a && a.r >= 0 ? MANO[a.n[0]] + (/^.[#♯]/.test(a.n) ? ' sostenido' : /^.[b♭]/.test(a.n) ? ' bemol' : '') + ' ' + CLASES[a.c][2] : '';
@@ -31,10 +31,14 @@ export function figura(a) {
   return [...b].map(x => x === 'x' ? -1 : +x + k);
 }
 
+export function leerAcorde(s) {
+  const m = /^([A-G])([#b♯♭]?)(.*)$/.exec(s.trim()); if (!m) return { r: -1, c: 0, n: s }; const q = m[3].split('/')[0];
+  return { n: s, r: ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (/[#♯]/.test(m[2]) ? 1 : m[2] ? 11 : 0)) % 12, c: /^(maj[79]|M[79]|Maj[79]|Δ)/.test(q) ? 4 : /^(m|min|-)(7|9|11)/.test(q) ? 3 : /^(dim|°|o)/.test(q) ? 5 : /^(m(?!aj)|min|-)/.test(q) ? 1 : /^7|^9|^13/.test(q) ? 2 : 0 };
+}
 export function preparar(c, pista) {
   let af = pista.af, quitadas = 0, octava = 0, ns;
   if (af && af.length === 6 && af[0] >= 34 && af[5] <= 69) ns = pista.notas.filter(n => n.s >= 0 && n.s < 6).map(n => ({ ...n, f: Math.max(0, n.f) }));
-  else { af = NORMAL; const r = digitar(pista.notas, af, pista.arreglo); ns = r.notas; quitadas = r.quitadas; octava = r.octava; }
+  else { af = pista.afD || NORMAL; const r = digitar(pista.notas, af, pista.arreglo); ns = r.notas; quitadas = r.quitadas; octava = r.octava; }
   // una cuerda solo puede sonar una nota a la vez
   const ult = []; for (const n of ns) { const u = ult[n.s]; if (u && u.t + u.d > n.t && u.t < n.t) u.d = n.t - u.t; ult[n.s] = n; }
   const G = grupos(ns); let ib = 0;
@@ -90,10 +94,9 @@ export function preparar(c, pista) {
 
   // —— Acordes ——
   const nb = c.bars.length, acordes = [];
-  if (c.acordes.length > 2) for (const a of c.acordes) {
-    const m = /^([A-G])([#b♯♭]?)(.*)$/.exec(a.n.trim()); let o = null;
-    if (m) { const r = ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (/[#♯]/.test(m[2]) ? 1 : m[2] ? 11 : 0)) % 12, q = m[3].split('/')[0]; o = { r, c: /^(maj[79]|M[79]|Maj[79]|Δ)/.test(q) ? 4 : /^(m|min|-)(7|9|11)/.test(q) ? 3 : /^(dim|°|o)/.test(q) ? 5 : /^(m(?!aj)|min|-)/.test(q) ? 1 : /^7|^9|^13/.test(q) ? 2 : 0 }; }
-    if (acordes.at(-1)?.n !== a.n) acordes.push({ t: a.t, n: a.n, ...(o || { r: -1, c: 0 }) });
+  if (c.acordes.length > 2 || c.oido) for (const a of c.acordes) {
+    const o = leerAcorde(a.n); if (pista.afD && pista.capo && o.r >= 0) { o.r = (o.r - pista.capo + 12) % 12; o.n = PC[o.r] + CLASES[o.c][0]; } // con cejilla se nombra la figura que se pone
+    if (acordes.at(-1)?.n !== o.n) acordes.push({ t: a.t, ...o });
   } else {
     const src = c.pistas.filter(p => !p.bateria && p.prog < 112).flatMap(p => p.notas).sort((a, b) => a.t - b.t); let s0 = 0;
     for (const b of c.bars) {
@@ -125,8 +128,8 @@ export function preparar(c, pista) {
   const top = m => [...m].sort((a, b) => b[1] - a[1])[0];
   const orden = [...dif.keys()].filter(q => dif[q] > 1.5).sort((a, b) => dif[b] - dif[a]), duros = [];
   for (const q of orden) { if (duros.length > 3) break; if (!duros.some(z => Math.abs(z.b - q) < 2 || porBar[z.b].map(g => g.n.map(n => n.s + '.' + n.f)).join() === porBar[q].map(g => g.n.map(n => n.s + '.' + n.f)).join())) duros.push({ b: q, x: dif[q] }); }
-  const cuenta = { b: 0, m: 0, a: 0, r: 0 }; for (const g of G) if (g.ras) cuenta.r++; else for (const n of g.n) cuenta[n.voz]++;
+  const cuenta = { b: 0, m: 0, a: 0, r: 0 }; for (const g of G) if (g.ras) cuenta.r++; else for (const n of g.n) cuenta[n.voz]++; cuenta.r += (pista.golpes || []).length;
   const tot = Object.values(cuenta).reduce((a, b) => a + b, 0) || 1, pct = {}; for (const v in cuenta) pct[v] = Math.round(cuenta[v] / tot * 100);
   const fin = c.bars.at(-1).t + c.bars.at(-1).len;
-  return { af, capo: pista.capo || 0, G, notas: G.flatMap(g => g.n), porBar, acordes, tono, pct, cuenta, duros, rasgueo: top(pr), punteo: top(pp), quitadas, octava, fin, golpes: pista.golpes || [] };
+  return { af, ras: G.some(g => g.ras), capo: pista.capo || 0, G, notas: G.flatMap(g => g.n), porBar, acordes, tono, pct, cuenta, duros, rasgueo: top(pr), punteo: top(pp), quitadas, octava, fin, golpes: pista.golpes || [] };
 }

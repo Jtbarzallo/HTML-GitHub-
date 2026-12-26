@@ -2,7 +2,7 @@
 // Guitar Pro (.gp3 .gp4 .gp5 .gpx .gp) y MusicXML (.musicxml .xml .mxl) los abre alphaTab; MIDI, midi.js.
 import { leerMidi } from './midi.js';
 
-export const TIPOS = '.gp,.gp3,.gp4,.gp5,.gpx,.mid,.midi,.kar,.musicxml,.mxl,.xml';
+export const TIPOS = '.gp,.gp3,.gp4,.gp5,.gpx,.mid,.midi,.kar,.musicxml,.mxl,.xml,.json,.mp3,.m4a,.wav,.flac,.ogg';
 let cargando;
 const biblioteca = () => globalThis.alphaTab ? Promise.resolve(globalThis.alphaTab) : cargando ||= new Promise((ok, mal) => {
   const s = document.createElement('script'); s.src = 'alphatab.min.js';
@@ -14,7 +14,7 @@ const biblioteca = () => globalThis.alphaTab ? Promise.resolve(globalThis.alphaT
 export async function leer(bytes, nombre = '') {
   const b = String.fromCharCode(...bytes.subarray(0, 4));
   if (!bytes.length) throw Error('El archivo está vacío');
-  if (b === 'ID3\x03' || b === 'ID3\x04' || /\.(mp3|m4a|wav|flac|ogg|aac|opus)$/i.test(nombre)) throw Error('Esa es una grabación. Aquí se abren tablaturas y partituras: Guitar Pro, MIDI o MusicXML');
+  if (/^ID3/.test(b) || /^(OggS|fLaC)/.test(b) || bytes[0] === 255 && (bytes[1] & 224) === 224 && bytes[1] !== 254 || /\.(mp3|m4a|wav|flac|ogg|aac|opus)$/i.test(nombre)) { const e = Error('grabación'); e.audio = true; throw e; };
   if (b === '%PDF') throw Error('Ese es un PDF. Descarga la misma canción en MusicXML, MIDI o Guitar Pro');
   let c;
   if (b === 'MThd' || b === 'RIFF') c = leerMidi(bytes);
@@ -57,7 +57,7 @@ export function deAlphaTab(at, score) {
         if (q.lyrics?.[0]) { (tr.L ||= []).push({ t, s: q.lyrics[0] }); vistoL = true; }
         if (q.chord?.name) acordes.push({ t, n: q.chord.name });
         const golpe = !!(q.golpe || q.deadSlapped);
-        if (golpe) golpes.push({ t, d: 240 });
+        if (golpe) golpes.push({ t, k: 'tapa', v: .7 });
         if (q.isRest || t >= m.end) continue;
         const br = q.brushType === 1 || q.brushType === 3 ? (q.brushType === 1 ? -1 : 0) : q.brushType === 2 ? 1 : q.pickStroke === 1 ? -1 : q.pickStroke === 2 ? 1 : 0;
         for (const n of q.notes) {

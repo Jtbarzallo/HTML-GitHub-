@@ -40,10 +40,11 @@ function tramo(x, S, x0, y0, tA, tB, ppq, e, ahora, w) {
     else { const k = g.n.filter(n => n.der); x.font = `600 ${13.5 * e}px ${F}`; k.forEach((n, j) => { x.fillStyle = COL[n.voz]; x.fillText(n.der, gx + (j - (k.length - 1) / 2) * 10 * e, yp); }); }
     x.globalAlpha = 1;
   }
+  if (r.golpes.length) { x.font = `600 ${12.5 * e}px ${F}`; x.textAlign = 'center'; for (let i = lb(r.golpes, tA); i < r.golpes.length && r.golpes[i].t < tB; i++) { const q = r.golpes[i], gx = X(q.t) + 13 * e, w2 = x.measureText(q.k).width / 2 + 6, on = q.t <= ahora && ahora < q.t + 300; x.globalAlpha = q.t + 300 < ahora ? .45 : 1; x.fillStyle = on ? COL.r : 'rgba(238,123,234,.16)'; rr(x, gx - w2, yp + 10 * e, w2 * 2, 17 * e, 8 * e); x.fill(); x.fillStyle = on ? '#0a0f13' : COL.r; x.fillText(q.k, gx, yp + 19 * e); } x.globalAlpha = 1; }
   if (c.letra.length) { x.font = `500 ${14 * e}px ${F}`; x.textAlign = 'left'; let u = -9; for (let i = lb(c.letra, tA); i < c.letra.length && c.letra[i].t < tB; i++) { const l = c.letra[i], q = Math.max(u, X(l.t) + 4); x.fillStyle = l.t <= ahora ? TINTA : '#a9b6c2'; x.fillText(l.s.trim(), q, yp + 19 * e); u = q + x.measureText(l.s.trim()).width + 4; } }
   return { X, Y, yT, yB };
 }
-const altoTramo = (S, e) => (27 + 18.5 * 5 + 28 + (S.c.letra.length ? 18 : 0)) * e;
+const altoTramo = (S, e) => (27 + 18.5 * 5 + 28 + (S.c.letra.length ? 18 : 0) + (S.r.golpes.length ? 20 : 0)) * e;
 
 export function tabla(cv, S, ahora, zoom) { // la tablatura corre y la línea se queda quieta
   const L = lienzo(cv); if (!L) return; const { x, w, h } = L, e = Math.min(zoom, h / altoTramo(S, 1)), ppq = S.ppq * e, px = Math.min(150, w * .3), y0 = (h - altoTramo(S, e)) / 2;
@@ -108,6 +109,7 @@ export function guitarra(cv, S, ahora, M) { // de frente, con el brazo hacia arr
   if (cj && M.viva.filter(n => n.f === cj).length > 1) { const z = M.viva.filter(n => n.f === cj).map(n => n.s); x.strokeStyle = 'rgba(69,227,238,.4)'; x.lineWidth = R * 1.7; x.lineCap = 'round'; x.beginPath(); x.moveTo(SX(Math.min(...z)), FY(cj) - alto / 2); x.lineTo(SX(Math.max(...z)), FY(cj) - alto / 2); x.stroke(); }
   if (M.sig) for (const n of M.sig.n) if (n.f > 0 && !M.viva.some(q => q.s === n.s && q.f === n.f)) punto(x, SX(n.s), FY(n.f) - alto / 2, R, '#9fb3c1', '', false);
   for (const n of M.viva) if (n.f > 0) punto(x, SX(n.s), FY(n.f) - alto / 2, R, COL.m, n.iz || '', true, Math.max(.3, 1 - (ahora - n.t) / n.d));
+  const go = S.r.golpes[lb(S.r.golpes, ahora + 1) - 1]; if (go && ahora - go.t < 420) { const p = go.k === 'mástil' ? [cx, hB * .82] : go.k === 'caja' ? [cx - bw * .95, h - 26] : [cx + bw * .95, h - 26]; punto(x, ...p, 17, COL.r, '', true, 1 - (ahora - go.t) / 420); x.fillStyle = '#0a0f13'; x.font = `700 11px ${F}`; x.textAlign = 'center'; x.fillText(go.k, p[0], p[1] + 1); }
   const g = M.cur; if (g && ahora < g.t + g.d) { const y = hB + Math.min(bw * .62, h * .21) * .62, br = Math.max(.25, 1 - (ahora - g.t) / 900);
     if (g.ras) { x.globalAlpha = .4 + br * .6; x.strokeStyle = COL.r; x.lineWidth = 5; const a = SX(0) - 10, b = SX(5) + 10, [p, q] = g.dir > 0 ? [a, b] : [b, a], s = Math.sign(q - p); x.lineCap = 'round'; x.beginPath(); x.moveTo(p, y); x.lineTo(q, y); x.moveTo(q - 12 * s, y - 9); x.lineTo(q, y); x.lineTo(q - 12 * s, y + 9); x.stroke(); x.globalAlpha = 1; }
     else g.n.forEach((n) => n.der && punto(x, SX(n.s), y, Math.min(14, sep * .47), COL.b, n.der, true, br)); }
@@ -124,6 +126,7 @@ export function mastil(cv, S, ahora, M) { // acostado, mismo orden que la tablat
   for (const n of M.viva) punto(x, X(n.f), Y(n.s), R, COL[n.voz], n.f ? n.iz || '' : '0', true, Math.max(.3, 1 - (ahora - n.t) / n.d));
 }
 
+export const golpeEn = (S, t) => lb(S.r.golpes, t + 1) - 1;
 export function acordeSVG(fr) { // figura del acorde para el análisis
   const ok = fr.filter(f => f > 0), b = Math.max(...ok) > 4 ? Math.min(...ok) : 1; let s = '';
   for (let i = 0; i < 6; i++) s += `<path d="M${18 + i * 12} 20V80" stroke="#93a1ad"/>`; for (let i = 0; i < 6; i++) s += `<path d="M18 ${20 + i * 12}H78" stroke="#93a1ad" stroke-width="${i || b > 1 ? 1 : 4}"/>`;
