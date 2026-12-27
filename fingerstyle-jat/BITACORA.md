@@ -2,6 +2,12 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 26 dic 2026 (noche 5) — La voz en su altura, el punteo adelante y un sonido más bonito
+**Lo que dijo Jorge:** mejoró, pero la parte cantada suena a sintetizador y muy aguda; falta el punteo, que es muy bonito; que la guitarra suene más bonita.
+**Causas:** la voz se tocaba una octava más arriba que Perales; llevaba un vibrato hecho por computadora, uña dura y agudos subidos; y el motivo rasgueado (noche 4) tapaba las frases de guitarra solista.
+**Arreglo (todas las canciones):** la voz va en la altura real del cantante, con toque de yema, sin vibrato artificial y sin picotear sílabas; se acompaña por debajo de ella. Se busca la línea que «camina» entre los instrumentos (guitarra, saxo, violín) y se pone adelante donde la voz calla. Menos agudos y sala más amplia.
+**Comprobado:** la voz en la guitarra tiene la misma altura media que la de Perales (Do central) y pasa del traste 8 al 3. El punteo del compás 11 y 12 sale igual que el escrito en el MIDI.
+
 ## 26 dic 2026 (noche 4) — El motivo del comienzo, rasgueado y con la primera cuerda
 **Lo que dijo Jorge:** al inicio debería sonar la primera cuerda, y esa parte es rasgueada porque tocan guitarra y piano. Tenía razón.
 **Causa:** el separador deja la guitarra en silencio los primeros 13 segundos (la mezcla con el piano), y para los intermedios se elegía una sola nota por vez, como en un solo: salía un Mi de adentro del acorde.

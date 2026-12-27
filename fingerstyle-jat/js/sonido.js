@@ -4,10 +4,10 @@ let ctx, sal, gGui, gBan, gMet, ruido, banco = null, cargando; const notas = new
 function mesa(c) { // guitarra → madera → sala → salida
   const comp = c.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 2; comp.attack.value = .012; comp.release.value = .2; const tot = c.createGain(); tot.gain.value = .62; comp.connect(tot); tot.connect(c.destination);
   const sal = c.createGain(); sal.gain.value = .62; sal.connect(comp); const gGui = c.createGain(), gBan = c.createGain(), gMet = c.createGain(); gBan.gain.value = .3;
-  const eq = (t, f, g, q = .8) => { const n = c.createBiquadFilter(); n.type = t; n.frequency.value = f; n.gain.value = g; n.Q.value = q; return n; }, a = eq('highpass', 62, 0, .7), b = eq('peaking', 260, -2), d = eq('peaking', 3200, 3.5, .7), e = eq('highshelf', 7000, 4);
+  const eq = (t, f, g, q = .8) => { const n = c.createBiquadFilter(); n.type = t; n.frequency.value = f; n.gain.value = g; n.Q.value = q; return n; }, a = eq('highpass', 62, 0, .7), b = eq('peaking', 260, -2), d = eq('peaking', 3000, 1.5, .7), e = eq('highshelf', 7000, 1.5);
   gGui.connect(a); a.connect(b); b.connect(d); d.connect(e); e.connect(sal);
-  const L = c.sampleRate * .9 | 0, ir = c.createBuffer(2, L, c.sampleRate); for (let q = 0; q < 2; q++) { const x = ir.getChannelData(q); let z = 0; for (let i = 0; i < L; i++) { const k = 1 - i / L, al = .25 + .6 * k; z += al * ((Math.random() * 2 - 1) - z); x[i] = z * k ** 4 * (i < 400 ? i / 400 : 1); } for (const [t, g] of [[.007, .5], [.013, .4], [.021, .3], [.034, .22]]) x[(t + q * .0017) * c.sampleRate | 0] += g; }
-  const cv = c.createConvolver(), eco = c.createGain(); cv.buffer = ir; eco.gain.value = .3; e.connect(cv); cv.connect(eco); eco.connect(sal); gBan.connect(sal); gMet.connect(sal); return { sal, gGui, gBan, gMet };
+  const L = c.sampleRate * 1.7 | 0, ir = c.createBuffer(2, L, c.sampleRate); for (let q = 0; q < 2; q++) { const x = ir.getChannelData(q); let z = 0; for (let i = 0; i < L; i++) { const k = 1 - i / L, al = .12 + .5 * k; z += al * ((Math.random() * 2 - 1) - z); x[i] = z * k ** 4 * (i < 400 ? i / 400 : 1); } for (const [t, g] of [[.007, .5], [.013, .4], [.021, .3], [.034, .22]]) x[(t + q * .0017) * c.sampleRate | 0] += g; }
+  const cv = c.createConvolver(), eco = c.createGain(); cv.buffer = ir; eco.gain.value = .36; e.connect(cv); cv.connect(eco); eco.connect(sal); gBan.connect(sal); gMet.connect(sal); return { sal, gGui, gBan, gMet };
 }
 export function contexto() {
   if (ctx) return ctx; ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); ({ sal, gGui, gBan, gMet } = mesa(ctx));
@@ -25,7 +25,7 @@ export function cargarSonidos() {
 // Cada nota sale de la misma cuerda y el mismo traste (o el de al lado) donde se toca, con la fuerza que toca
 const donde = (s, f, v, alt) => { f = Math.max(0, Math.min(19, f)); let q = f >= 19 ? 19 : f % 2 ? f + (alt ? 1 : -1) : f; if (q > 18) q = 19; return s + '.' + q + '.' + v; };
 const capa = v => v > .78 ? 3 : v > .5 ? 2 : 1;
-async function preparaNotas(l) { const pide = new Set(); for (const n of l) for (const v of [capa(n.v - .07), capa(n.v + .07)]) for (const a of [0, 1]) pide.add(donde(n.s, n.fr, v, a)); await Promise.all([...pide].filter(k => !notas.has(k) && banco.n.has(k)).map(async k => { const x = banco.n.get(k); notas.set(k, { ...await abre(x[3], x[4]), m: AFI[x[0]] + x[1] + x[5] / 100 }); })); }
+async function preparaNotas(l) { const pide = new Set(); for (const n of l) for (const v of n.can ? [1] : [capa(n.v - .07), capa(n.v + .07)]) for (const a of [0, 1]) pide.add(donde(n.s, n.fr, v, a)); await Promise.all([...pide].filter(k => !notas.has(k) && banco.n.has(k)).map(async k => { const x = banco.n.get(k); notas.set(k, { ...await abre(x[3], x[4]), m: AFI[x[0]] + x[1] + x[5] / 100 }); })); }
 const cuerdaDe = m => { let s = 5; while (s && m < AFI[s]) s--; return { s, fr: Math.max(0, Math.min(19, Math.round(m - AFI[s]))) }; };
 
 export class Motor {
@@ -83,15 +83,15 @@ export class Motor {
     if (e.golpe) return this.voz.r && this.golpe(c, e.v ?? .6, e.golpe);
     const n = e.n; if (!this.voz[n.voz]) return; const d = e.d / 960 * 60 / this.bpm(e.t) / r, v = Math.max(.08, Math.min(1, n.v * (1 + e.h * .16)));
     if (n.x) return e.ret === 0 ? this.golpe(c, v * .7, 'apagado') : null;
-    this.cuerda({ ...n, v }, c + Math.max(0, .005 + e.h * .009) + e.ret, Math.max(d, .25), v * (n.voz === 'm' ? 1.12 : e.ras ? .5 : n.voz === 'b' ? .85 : .72));
+    this.cuerda({ ...n, v }, c + Math.max(0, .005 + e.h * .009) + e.ret, Math.max(d, .25), v * (n.can ? 1.45 : n.voz === 'm' ? 1.12 : e.ras ? .5 : n.voz === 'b' ? .85 : .72));
   }
   cuerda(n, c, d, v) {
-    const q = n.s >= 0 && n.fr >= 0 ? n : { ...n, ...cuerdaDe(n.m) }, alt = Math.random() < .5; let x; for (const l of [capa(n.v ?? v), 2, 1, 3]) if (x = notas.get(donde(q.s, q.fr, l, alt)) || notas.get(donde(q.s, q.fr, l, !alt))) break;
+    const q = n.s >= 0 && n.fr >= 0 ? n : { ...n, ...cuerdaDe(n.m) }, alt = Math.random() < .5; let x; for (const l of [n.can ? 1 : capa(n.v ?? v), 2, 1, 3]) // quien canta se toca con la yema: cálido
+      if (x = notas.get(donde(q.s, q.fr, l, alt)) || notas.get(donde(q.s, q.fr, l, !alt))) break;
     if (!x) { let mj = 99; for (const y of notas.values()) if (Math.abs(y.m - n.m) < mj) { mj = Math.abs(y.m - n.m); x = y; } if (!x) return; }
     const o = ctx.createBufferSource(), g = ctx.createGain(), p = 2 ** ((n.m - x.m + (Math.random() - .5) * .05) / 12); o.buffer = x.b; o.playbackRate.value = p; let sa = o, ini = x.ini, vol = v * 1.9;
     if (n.gl) { const t = Math.min(.13, d * .3); o.playbackRate.setValueAtTime(p * 2 ** (n.gl / 12), c); o.playbackRate.setValueAtTime(p * 2 ** (n.gl / 12), c + .03); o.playbackRate.exponentialRampToValueAtTime(p, c + .03 + t); this.golpe(c, .16, 'arrastre'); } // el dedo se arrastra hasta la nota
     else if (n.sl) o.playbackRate.setTargetAtTime(p * 1.06, c + d * .8, .05);
-    if (n.vib && d > .6) { const l = ctx.createOscillator(), h = ctx.createGain(); l.frequency.value = 5.2; h.gain.setValueAtTime(0, c + .3); h.gain.linearRampToValueAtTime(9, c + .7); l.connect(h); h.connect(o.detune); l.start(c); l.stop(c + d + .3); }
     if (n.ho) { ini += .018; vol *= .75; } // ligado: suena sin el ataque de la uña
     if (n.pm) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; o.connect(f); sa = f; d = Math.min(d, .2); }
     sa.connect(g); g.connect(gGui); g.gain.setValueAtTime(n.ho || n.gl ? 0 : vol, c); if (n.ho || n.gl) g.gain.linearRampToValueAtTime(vol, c + .006); g.gain.setValueAtTime(vol, c + d); g.gain.setTargetAtTime(0, c + d, .045); o.start(c, ini); o.stop(c + d + .35); this.guarda(o);
