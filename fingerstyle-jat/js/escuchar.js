@@ -1,7 +1,7 @@
 // De lo que se oye a la canción escrita: pulso, notas, melodía de la voz, acordes, golpes y silencios.
 const SR = 22050, FPS = SR / 256, med = v => [...v].sort((a, b) => a - b)[v.length >> 1];
 const PC = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-const T = f => f / FPS;
+export const T = f => f / FPS;
 
 function fft(re, im) { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } } for (let l = 2; l <= n; l <<= 1) { const a = -2 * Math.PI / l, wr = Math.cos(a), wi = Math.sin(a); for (let i = 0; i < n; i += l) { let r = 1, q = 0; for (let u = i; u < i + l / 2; u++) { const v = u + l / 2, x = re[v] * r - im[v] * q, y = re[v] * q + im[v] * r; re[v] = re[u] - x; im[v] = im[u] - y; re[u] += x; im[u] += y; const t = r * wr - q * wi; q = r * wi + q * wr; r = t; } } } }
 function flujo(x, ba) { // cuánto «ataca» el sonido en cada cuadro, por bandas
@@ -73,7 +73,7 @@ function acordes({ F, nT }, b) { // el camino de acordes más creíble; de paso,
 }
 
 // Pasa una pista por Basic Pitch: qué suena (F) y qué empieza (O), 88 teclas por cuadro
-async function cuadros(s, ort, a) {
+export async function cuadros(s, ort, a) {
   const M = 43844, SOL = 7680, MP = M - SOL, nT = a.length / 256 | 0, F = new Float32Array(nT * 88), O = new Float32Array(nT * 88), e = s.inputNames[0], so = s.outputNames.find(x => x.endsWith(':1')), ao = s.outputNames.find(x => x.endsWith(':2'));
   for (let i = 0; Math.round(i / 256) < nT; i += MP) { // cada ventana avanza 141,27 cuadros: se coloca por su tiempo real, para que no se vaya corriendo
     const c = Math.round(i / 256), w = new Float32Array(M), k = i - SOL / 2; let hay = 0; for (let j = 0; j < M; j++) { const v = a[k + j] || 0; w[j] = v; if (v > .004 || v < -.004) hay = 1; }

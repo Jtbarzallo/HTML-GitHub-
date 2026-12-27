@@ -34,3 +34,4 @@ Revisar esta lista antes de cada cambio.
 - [ ] Regla para el programa: el ritmo de guitarra de la canción va en todas las partes donde suena en el original, más suave cuando hay voz, y se calla donde el original se calla.
 - [ ] Pasar METODO.md a la app: que arme sola el plan de cada canción (secciones, golpes del rasgueo, tema de la introducción).
 - [ ] Que la app reconozca sola la rumba (3 + 3 + 2) y no confunda el tempo, como pasó con «Un Amor».
+- [ ] Pasar a la app la guitarra nueva (grabaciones Meta Steel, barrido, resonancia y sala de `pruebas/guitarra.py`).

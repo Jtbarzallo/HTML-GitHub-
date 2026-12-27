@@ -1,0 +1,5 @@
+// Todas las notas de una guitarra sola, en segundos: node crudas.mjs AUDIO.f32 (22050 mono) SALIDA.json [ataque] [sostén]
+import fs from 'fs'; import * as ort from '../motor/ort.wasm.min.mjs'; const R = new URL('../motor/', import.meta.url); ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = R.href; ort.env.wasm.wasmBinary = fs.readFileSync(new URL('ort-wasm-simd-threaded.wasm', R));
+const E = await import('../js/escuchar.js'), b = fs.readFileSync(process.argv[2]), x = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); for (let i = 0; i < x.length; i++) x[i] *= .8 / m;
+const s = await ort.InferenceSession.create(fs.readFileSync(new URL('notas.bin', R)), { logSeverityLevel: 3 }), H = await E.cuadros(s, ort, x), l = E.notas(H, +(process.argv[4] || .5), +(process.argv[5] || .3), 6);
+fs.writeFileSync(process.argv[3], JSON.stringify(l.map(n => ({ a: E.T(n.s), z: E.T(n.e), m: n.m, v: n.a })))); console.log(l.length, l.slice(0, 3));

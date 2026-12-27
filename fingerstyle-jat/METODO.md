@@ -17,3 +17,6 @@ Herramientas: `pruebas/solista.mjs` (arreglo), `pruebas/acero.py` (sonido), `pru
 **Hechas:** «No te vayas nunca» (versión 8) y «Un Amor» de Gipsy Kings (versión 1; Jorge la oyó en Tablaturas JAT y dijo que suena bien, 27 dic 2026).
 
 **Cuando hay audio y MIDI:** la grabación manda en forma, tempo y acordes; el MIDI sirve para punteos rápidos, adornos y golpes exactos. Si no coinciden, se mide contra la grabación.
+
+**Guitarra sola en la grabación:** no se arregla nada; se copia nota por nota con el tiempo y la fuerza del guitarrista.
+**Sonido:** siempre `pruebas/guitarra.py`, midiendo el timbre contra una guitarra real antes de entregar.

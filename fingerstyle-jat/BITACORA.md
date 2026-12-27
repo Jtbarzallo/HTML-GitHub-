@@ -2,6 +2,14 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 27 dic 2026 — Guitarra de verdad y «Hotel California» (guitarra sola)
+**Lo que dijo Jorge:** el sonido sigue siendo de sintetizador y se repite cada vez; arreglarlo y seguir con «Hotel California», sin MIDI.
+**Sonido nuevo (`pruebas/guitarra.py`):** grabaciones Meta Steel Guitar (CC0), cuerda por cuerda y traste por traste, con tres fuerzas; volumen natural de cada nota, barrido de la mano en los rasgueos, cuerdas que resuenan entre sí, sala con rebotes calculados y color igualado al de una guitarra de disco.
+**Medida del timbre (menos es más parecido):** dos guitarras reales entre sí 5 a 18; versión anterior 17 a 36; nueva 8 a 20.
+**«Hotel California»:** la grabación es una guitarra sola, sin voz. Se transcribe nota por nota con su tiempo y fuerza reales (`crudas.mjs`, `solo_guitarra.py`, `digita_solo.mjs`). Parecido de notas 0,85 (al azar 0,61). Los acordes salieron solos y son los de la canción.
+**También:** «No te vayas nunca» versión 9 y «Un Amor» versión 2, mismas notas con la guitarra nueva. Tablaturas JAT: ver su bitácora.
+**Pendiente:** pasar esta guitarra a la app Fingerstyle JAT.
+
 ## 26 dic 2026 (noche 10) — Segunda canción: «Un Amor», de Gipsy Kings (versión 1)
 **Punto de partida:** el audio; después Jorge mandó un MIDI con voz, punteo y guitarras de ritmo por separado.
 **Error encontrado:** el detector de ritmo marcó 121 por minuto; la canción va a 92. Se enganchó a los golpes de tres del 3 + 3 + 2 de la rumba. Se corrigió a mano y se volvió a transcribir; `escuchar.js` ahora acepta un pulso ya corregido (`P.compas`).
