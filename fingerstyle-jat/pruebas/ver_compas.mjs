@@ -1,0 +1,3 @@
+// Mira compases sueltos de la versión: node ver_compas.mjs r.json 2,3,14
+import fs from 'fs'; import { version } from '../js/version.js'; const c = JSON.parse(fs.readFileSync(process.argv[2])).canciones[0].c, p = c.oido.solo ? c.pistas[0] : version(c);
+for (const q of process.argv[3].split(',')) { console.log('compás', q, c.vol?.[q - 1].join(' '), c.mano16?.slice((q - 1) * 16, q * 16).map(x => x.toFixed(0)).join(' ')); const h = {}; for (const n of p.notas) if (n.t >= (q - 1) * 3840 && n.t < q * 3840) (h[(n.t % 3840) / 240] ??= []).push(n.voz + (6 - n.s) + ':' + n.f + '@' + n.v.toFixed(2) + (n.br ? n.br > 0 ? '↓' : '↑' : '')); for (const k in h) console.log('  ', k, h[k].join(' ')); }

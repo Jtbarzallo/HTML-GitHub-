@@ -12,7 +12,7 @@ Aprobado por Jorge el 26 dic 2026 con «No te vayas nunca» (versiones 7 y 8). M
 9. **Comprobar:** parecido de acordes con la original, melodía por encima del resto, y no cambiar lo que Jorge ya aprobó.
 10. **Entregar:** MP3, tablatura, Guitar Pro, MIDI y MusicXML, con número de versión.
 
-Herramientas: `pruebas/solista.mjs` (arreglo), `pruebas/acero.py` (sonido), `pruebas/a_gp.py` (Guitar Pro). Hoy el plan de cada canción lo prepara Claude; falta que la app lo haga sola.
+Herramientas: `pruebas/solista.mjs` (arreglo), `pruebas/acero.py` (sonido), `pruebas/a_gp.py` (Guitar Pro). Desde el 27 dic 2026 la app hace esto sola (`js/solo.js` y `js/version.js`); los guiones a mano quedan para casos especiales.
 
 **Hechas:** «No te vayas nunca» (versión 8) y «Un Amor» de Gipsy Kings (versión 1; Jorge la oyó en Tablaturas JAT y dijo que suena bien, 27 dic 2026).
 

@@ -1,4 +1,4 @@
-import { solo, esSolo } from './solo.js';
+import { solo, esSolo, rumba } from './solo.js';
 // De lo que se oye a la canción escrita: pulso, notas, melodía de la voz, acordes, golpes y silencios.
 export const SR = 22050; const FPS = SR / 256, med = v => [...v].sort((a, b) => a - b)[v.length >> 1];
 const PC = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -89,8 +89,8 @@ export async function oir(P, s, ort, decir = () => { }) {
   for (let i = 0; i < n; i++) { arm[i] = P.bajo[i] + P.piano[i] + 1.6 * P.guitarra[i] + .7 * P.otros[i]; mez[i] = P.bateria[i] + arm[i]; mx = Math.max(mx, Math.abs(arm[i])); }
   if (mx > 1e-3) for (let i = 0; i < n; i++) arm[i] *= .7 / mx;
   if (esSolo(niv)) { decir(.1, 'Es una guitarra sola: copio lo que toca'); const x = new Float32Array(n); let m = 0; for (const k in P) if (k !== 'bateria' && k !== 'compas') for (let i = 0; i < n; i++) x[i] += P[k][i]; for (const v of x) m = Math.max(m, Math.abs(v)); for (let i = 0; i < n; i++) x[i] *= .8 / (m || 1); const h = await cuadros(s, ort, x); decir(.9, 'Armando la tablatura'); return solo(P, h, niv); }
-  const b = P.compas || pulso(mez), H = {}; let q = 0; for (const l of ['voz', 'bajo', 'guitarra', 'piano', 'otros']) { decir(.1 + .14 * q++, 'Escuchando las notas: ' + l); H[l] = await cuadros(s, ort, P[l]); }
-  decir(.8, 'Escuchando los acordes'); H.arm = await cuadros(s, ort, arm); decir(.97, 'Armando la guitarra'); return armar(H, P, b, niv);
+  let b = P.compas || pulso(mez); const H = {}; let q = 0; for (const l of ['voz', 'bajo', 'guitarra', 'piano', 'otros']) { decir(.1 + .14 * q++, 'Escuchando las notas: ' + l); H[l] = await cuadros(s, ort, P[l]); }
+  decir(.8, 'Escuchando los acordes'); H.arm = await cuadros(s, ort, arm); decir(.97, 'Armando la guitarra'); if (!P.compas) b = rumba(arm, P, H, b) || b; return armar(H, P, b, niv);
 }
 
 export function armar(H, P, b, niv) {
@@ -128,5 +128,8 @@ export function armar(H, P, b, niv) {
   let z = 0; const cuan = t => pistas.reduce((a, p) => a + p.notas.filter(n => n.t >= t && n.t < t + L).length, 0); while (z < L * 8 && cuan(z) < 5) z += L; for (const p of pistas) p.notas = p.notas.filter(n => n.t >= z); let quit = 0;
   if (z > 0) { quit = z; for (const p of pistas) for (const n of p.notas) n.t -= z; bars.splice(0, z / L); for (const x of bars) x.t -= z; const u = ac.filter(a => a.t <= z).at(-1); ac.splice(0, ac.length, ...(u ? [{ ...u, t: 0 }] : []), ...ac.filter(a => a.t > z).map(a => ({ ...a, t: a.t - z }))); }
   const i0 = Math.max(0, quit / 960 + ini), tempos = []; for (let i = i0; i < nb; i++) tempos.push({ t: ap(i) - quit, bpm: 60 / (b[i + 1] - b[i]) }); if (tempos[0].t > 0) tempos.unshift({ t: 0, bpm: tempos[0].bpm });
-  return { titulo: '', artista: '', bars, tempos, letra: [], acordes: ac, pistas, ritmo, oido: { ini: b[i0] - (ap(i0) - quit) / 960 * (b[i0 + 1] - b[i0]), G, niv, voz: voz.length } };
+  // cuánto golpea la mano del guitarrista en cada semicorchea, y qué tan fuerte va cada compás: de ahí sale el rasgueo y la fuerza de la versión
+  const s0 = b[i0] - (ap(i0) - quit) / 960 * (b[i0 + 1] - b[i0]), sg = t => { const i = Math.max(0, Math.min(nb - 1, (t + quit) / 960 + ini | 0)); return b[i] + ((t + quit) / 960 + ini - i) * (b[i + 1] - b[i]); }, mano = new Float32Array(P.guitarra.length), conG = hayP('guitarra'); for (let i = 0; i < mano.length; i++) mano[i] = conG ? P.guitarra[i] : P.piano[i] + P.otros[i]; const [oG] = flujo(mano, [[0, 24]]), mano16 = [], vol = [];
+  for (const z of bars) { for (let u = 0; u < L; u += G) { const f = Math.round((sg(z.t + u) * SR - 512) / 256); let m = 0; for (let j = -3; j <= 3; j++) m = Math.max(m, oG[f + j] || 0); mano16.push(+m.toFixed(2)); } const a = Math.max(0, sg(z.t) * SR | 0), y = Math.min(mano.length, sg(z.t + L) * SR | 0); let e = 0; for (let i = a; i < y; i += 3) e += (P.bajo[i] + P.piano[i] + P.guitarra[i] + P.otros[i] + P.bateria[i]) ** 2; let g = 0; for (let i = a; i < y; i += 3) g += mano[i] ** 2; vol.push([+Math.sqrt(3 * e / (y - a || 1)).toFixed(4), +Math.sqrt(3 * g / (y - a || 1)).toFixed(4)]); }
+  return { mano16, vol, titulo: '', artista: '', bars, tempos, letra: [], acordes: ac, pistas, ritmo, oido: { ini: s0, G, niv, voz: voz.length } };
 }

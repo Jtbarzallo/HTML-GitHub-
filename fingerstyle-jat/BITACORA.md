@@ -2,6 +2,16 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 27 dic 2026 — La app hace sola lo que antes se hacía a mano
+**Pedido de Jorge:** «ya con esto continúa ya con el final de la aplicación», con Hotel California, Dancing Queen, Fragile e If You Leave Me Now como prueba; y que deje de sonar a sintetizador.
+- **Sonido:** guitarra de acero real (198 grabaciones, cuerda por cuerda, tres fuerzas), también de nailon; barrido del rasgueo, tomas alternadas y sala con resonancia (`pruebas/hacer_bancos.py`). Se elige en «Sonido». Medida de timbre contra una guitarra real (menos es más parecido; entre guitarras reales da de 5 a 18): 6,5 a 15.
+- **Guitarra sola** (`js/solo.js`): si la grabación es una sola guitarra, la copia nota por nota con el tiempo y la fuerza del guitarrista. Reconoce sola la afinación y la cejilla. Parecido de notas: If You Leave Me Now 0,89 (azar 0,61), Dancing Queen 0,87 (0,65), Hotel California 0,87 (0,70), Fragile 0,84 (0,66). Hecho a mano, Hotel California daba 0,85.
+- **Canción con banda** (`js/version.js`): estilo limpio de siempre; el rasgueo sale de lo que golpea la guitarra de la grabación, también debajo de la voz, y cada compás lleva la fuerza de la original. «Orquesta» y «Fácil» quedan como opciones. Parecido: «No te vayas nunca» 0,79 (azar 0,71) y «Un Amor» 0,79 (0,64).
+- **Rumba:** reconoce el 3 + 3 + 2; «Un Amor» sale sola a 92 pulsos (antes 123).
+- **Llevarla a otro programa** (`js/exportar.js`): Guitar Pro, MIDI, MusicXML y WAV. Al volver a abrirlos salen las mismas notas en las seis canciones, sin compases mal escritos.
+- **Pruebas:** subida completa en navegador con dos pedazos (45 s: 1,8 min; 50 s: 2,2 min), pantallas sin errores, botones de descarga y cambio a nailon mientras toca.
+- **Límite:** nadie lo ha oído todavía; las medidas no reemplazan el oído de Jorge. No probado en su celular.
+
 ## 27 dic 2026 — Guitarra de verdad y «Hotel California» (guitarra sola)
 **Lo que dijo Jorge:** el sonido sigue siendo de sintetizador y se repite cada vez; arreglarlo y seguir con «Hotel California», sin MIDI.
 **Sonido nuevo (`pruebas/guitarra.py`):** grabaciones Meta Steel Guitar (CC0), cuerda por cuerda y traste por traste, con tres fuerzas; volumen natural de cada nota, barrido de la mano en los rasgueos, cuerdas que resuenan entre sí, sala con rebotes calculados y color igualado al de una guitarra de disco.

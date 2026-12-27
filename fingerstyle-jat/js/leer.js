@@ -4,7 +4,7 @@ import { leerMidi } from './midi.js';
 
 export const TIPOS = '.gp,.gp3,.gp4,.gp5,.gpx,.mid,.midi,.kar,.musicxml,.mxl,.xml,.json,.mp3,.m4a,.wav,.flac,.ogg';
 let cargando;
-const biblioteca = () => globalThis.alphaTab ? Promise.resolve(globalThis.alphaTab) : cargando ||= new Promise((ok, mal) => {
+export const biblioteca = () => globalThis.alphaTab ? Promise.resolve(globalThis.alphaTab) : cargando ||= new Promise((ok, mal) => {
   const s = document.createElement('script'); s.src = 'alphatab.min.js';
   s.onload = () => ok(globalThis.alphaTab);
   s.onerror = () => { cargando = null; s.remove(); mal(Error('No se pudo cargar el lector de partituras. Revisa el internet y vuelve a intentar')); };

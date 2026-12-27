@@ -20,11 +20,12 @@ for tipo,d,ref,tope in(('acero','mosn/systems/instruments/meta-steel-guitar/ogg'
         rms=np.sqrt((x[:11000]**2).mean());x=x*(ref_[k[2]]/rms)**.55*(.105/ref_[2])*{1:.95,2:1,3:1.0}[k[2]];p=abs(x).max();x=x if p<.97 else x*.97/p;n=min(len(x),14000);x[-n:]*=np.linspace(1,0,n)**1.5;q=mp3(x,'72k');I.append([*k,len(b),len(q),round(max(w)[1])]);b+=q
     open(f'{O}/{tipo}.bin','wb').write(b);json.dump({'n':I},open(f'{O}/{tipo}.json','w'),separators=(',',':'));print(tipo,len(I),len(b)//1024,'KB',np.round(g[::3],1))
 # golpes y ruidos: los mismos que ya estaban
-j=json.load(open(O+'/guitarra.json'));B=open(O+'/guitarra.bin','rb').read();b=b'';G={}
-for k,l in j['g'].items():G[k]=[]
-for k,l in j['g'].items():
-    for a,n in l:G[k].append([len(b),n]);b+=B[a:a+n]
-open(O+'/golpes.bin','wb').write(b);json.dump({'g':G},open(O+'/golpes.json','w'),separators=(',',':'),ensure_ascii=False)
+if os.path.exists(O+'/guitarra.json'):
+    j=json.load(open(O+'/guitarra.json'));B=open(O+'/guitarra.bin','rb').read();b=b'';G={}
+    for k,l in j['g'].items():G[k]=[]
+    for k,l in j['g'].items():
+        for a,n in l:G[k].append([len(b),n]);b+=B[a:a+n]
+    open(O+'/golpes.bin','wb').write(b);json.dump({'g':G},open(O+'/golpes.json','w'),separators=(',',':'),ensure_ascii=False)
 # sala de madera con dos micrófonos (rebotes pared por pared) y las seis cuerdas que resuenan solas
 def sala(mic):
     S=np.array([2.1,1.7,1.0]);C=np.array([5.,4.,2.7]);h=np.zeros(int(2.3*SR));Z=[np.zeros(len(h)) for _ in range(9)]
@@ -42,4 +43,5 @@ for m in AF:
     f=440*2**((m-69)/12)
     for k in range(1,9):r+=np.sin(2*np.pi*f*k*(1+.00004*k*k)*tt+rg.uniform(0,6.28))*np.exp(-tt*(1.6+.5*k))/k
 r*=.05/np.sqrt((r**2).sum());y=np.stack([sala(np.array(m)) for m in((2.75,2.55,1.15),(3.05,1.35,1.1))],1);y[:len(r)]+=r[:,None];y/=abs(y).max()*1.05;open(O+'/sala.mp3','wb').write(mp3(y,'128k',2));print('sala rms',np.sqrt((y**2).sum(0)))
-for f in('guitarra.bin','guitarra.json'):os.remove(O+'/'+f)
+for f in('guitarra.bin','guitarra.json'):
+    if os.path.exists(O+'/'+f):os.remove(O+'/'+f)

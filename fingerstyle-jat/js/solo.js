@@ -13,6 +13,22 @@ export function pasos(on) {
   const q = t.map((_, i) => { const a = Math.max(0, i - 8), z = Math.min(t.length - 1, i + 8); let mx = 0, my = 0, xy = 0, xx = 0; const k = z - a + 1; for (let j = a; j <= z; j++) { mx += j / k; my += t[j] / k; } for (let j = a; j <= z; j++) { xy += (j - mx) * (t[j] - my); xx += (j - mx) ** 2; } return my + (i - mx) * xy / xx; }); return { q, T0: T0 * HS };
 }
 
+// ¿Dónde empieza el compás? Donde caen los bajos y cambian los acordes (R: notas con s, z, m, c). Devuelve la semicorchea 0 a 15
+export function fase(R, Nq, idx, seg, T0, bajo, o2, m2, hayB) {
+  const Np = R.map(e => ({ ...e, k: Math.round(idx(e.s)) })), cro = new Array(Nq + 40).fill(0).map(() => new Float32Array(12)), gr = new Float32Array(Nq + 40); for (const e of Np) if (e.k >= 0) { const f = Math.min(Nq, e.k + Math.max(2, Math.round((e.z - e.s) / T0))); for (let k = e.k; k < f; k++) cro[k][e.m % 12] += e.c; if (e.m <= bajo + 12) gr[e.k] += e.c; }
+  const sum = (a, z) => { const c = new Float32Array(12); for (let k = Math.max(0, a); k < Math.min(Nq, z); k++) for (let i = 0; i < 12; i++) c[i] += cro[k][i]; return c; }, cos = (a, b) => { let s = 0, p = 0, r = 0; for (let i = 0; i < 12; i++) { s += a[i] * b[i]; p += a[i] ** 2; r += b[i] ** 2; } return p && r ? s / Math.sqrt(p * r) : 1; };
+  const fa = Array.from({ length: 16 }, (_, f) => { let g = 0, c = 0, b = 0, k2 = 0; for (let k = f; k < Nq; k += 16) { g += gr[k]; c += 1 - cos(sum(k - 8, k), sum(k, k + 8)); k2++; const at = i => Math.max(0, o2[Math.round(seg(i) / HS)] || 0, o2[Math.round(seg(i) / HS) + 1] || 0); if (hayB) b += (at(k + 4) + at(k + 12) - at(k) - at(k + 8)) / m2; } return { g: g / k2, c: c / k2, b: b / k2 }; }), nz = k => { const v = fa.map(z => z[k]), a = Math.min(...v), r = Math.max(...v) - a || 1; return v.map(z => (z - a) / r); }, g = nz('g'), c0 = nz('c'), b0 = nz('b'), pt = g.map((v, i) => v + 1.4 * c0[i] + (hayB ? .5 * b0[i] : 0)), f0 = pt.indexOf(Math.max(...pt));
+  return { f0, sum };
+}
+// En una rumba los golpes van 3 + 3 + 2 y el pulso se oye cambiado (3 semicorcheas en vez de 4): aquí se descubre y se corrige
+export function rumba(x, P, H, b) {
+  const [on] = flujo(x, [[0, 24]]), { q, T0 } = pasos(on), d = b.slice(1).map((v, i) => v - b[i]).sort((a, z) => a - z), p = d[d.length >> 1] / T0; if (Math.abs(p - 3) > .2 && Math.abs(p - 1.5) > .1 && Math.abs(p - 6) > .4) return null;
+  const n = on.length, m = on.reduce((a, z) => a + z, 0) / n, z = Float64Array.from(on, v => Math.min(v - m, m * 6)), A = k => { let r = -9; k = Math.round(k * T0 / HS); for (let j = -1; j < 2; j++) { let s = 0; for (let i = k + j; i < n; i++) s += z[i] * z[i - k - j]; r = Math.max(r, s / (n - k)); } return r; };
+  if (A(8) + A(16) <= A(6) + A(12)) return null; // de verdad va de tres en tres
+  const Nq = q.length, idx = s => { let a = 0, y = Nq - 1; while (y - a > 1) { const k = a + y >> 1; q[k] <= s ? a = k : y = k; } return a + (s - q[a]) / (q[a + 1] - q[a]); }, seg = i => q[Math.max(0, Math.min(Nq - 1, i | 0))], [o2] = flujo(P.bajo, [[0, 24]]), R = [...notas(H.guitarra), ...notas(H.bajo)].map(e => ({ s: T(e.s), z: T(e.e), m: e.m, c: e.a })), { f0 } = fase(R, Nq, idx, seg, T0, 40, o2, 1, false);
+  const o = []; for (let i = f0 % 4; i < Nq; i += 4) o.push(q[i]); while (o[0] > 4 * T0) o.unshift(o[0] - 4 * T0); while (o.at(-1) < x.length / SR + 2 * T0) o.push(o.at(-1) + 4 * T0); return o;
+}
+
 export function solo(P, H, niv, tit = '') {
   const n = P.guitarra.length, x = new Float32Array(n); for (const k in P) if (k !== 'bateria' && k !== 'compas') for (let i = 0; i < n; i++) x[i] += P[k][i];
   const [o1] = flujo(x, [[0, 24]]), [o2] = flujo(P.bateria, [[0, 24]]), med = v => { let a = 0; for (const z of v) a += z; return a / v.length || 1; }, m1 = med(o1), m2 = med(o2), hayB = niv.bateria > niv.guitarra * .04, on = o1.map((v, i) => v / m1 + (hayB ? .5 * v2(i) : 0)); function v2(i) { return o2[i] / m2; }
@@ -27,10 +43,7 @@ export function solo(P, H, niv, tit = '') {
   const cu = new Map(); for (const e of cr) cu.set(e.m, (cu.get(e.m) || 0) + 1); let bajo = 40; for (let m = 36; m < 40; m++) if ((cu.get(m) || 0) > cr.length * .012) { bajo = m; break; }
   let R = []; for (const e of cr) { while (e.m < bajo) e.m += 12; let mal = false; for (let j = R.length - 1; j >= 0 && e.s - R[j].s < .1; j--) if (R[j].m === e.m) mal = true; if (!mal) R.push(e); }
   R = R.filter(e => !R.some(o => o !== e && (Math.abs(o.s - e.s) < .05 && [12, 19, 24].includes(e.m - o.m) && e.e < .42 * o.e && e.c < .5 || e.m >= 74 && [12, 19, 24].includes(e.m - o.m) && o.s - .05 <= e.s && e.s < o.z + .05 && e.e < (e.m >= 78 ? .8 : .5) * en(o.m, e.s + .02, .09))));
-  // ¿dónde empieza el compás? donde caen los bajos y cambian los acordes
-  const Np = R.map(e => ({ ...e, k: Math.round(idx(e.s)) })), cro = new Array(Nq + 40).fill(0).map(() => new Float32Array(12)), gr = new Float32Array(Nq + 40); for (const e of Np) if (e.k >= 0) { const f = Math.min(Nq, e.k + Math.max(2, Math.round((e.z - e.s) / T0))); for (let k = e.k; k < f; k++) cro[k][e.m % 12] += e.c; if (e.m <= bajo + 12) gr[e.k] += e.c; }
-  const sum = (a, z) => { const c = new Float32Array(12); for (let k = Math.max(0, a); k < Math.min(Nq, z); k++) for (let i = 0; i < 12; i++) c[i] += cro[k][i]; return c; }, cos = (a, b) => { let s = 0, p = 0, r = 0; for (let i = 0; i < 12; i++) { s += a[i] * b[i]; p += a[i] ** 2; r += b[i] ** 2; } return p && r ? s / Math.sqrt(p * r) : 1; };
-  const fa = Array.from({ length: 16 }, (_, f) => { let g = 0, c = 0, b = 0, k2 = 0; for (let k = f; k < Nq; k += 16) { g += gr[k]; c += 1 - cos(sum(k - 8, k), sum(k, k + 8)); k2++; const at = i => Math.max(0, o2[Math.round(seg(i) / HS)] || 0, o2[Math.round(seg(i) / HS) + 1] || 0); if (hayB) b += (at(k + 4) + at(k + 12) - at(k) - at(k + 8)) / m2; } return { g: g / k2, c: c / k2, b: b / k2 }; }), nz = k => { const v = fa.map(z => z[k]), a = Math.min(...v), r = Math.max(...v) - a || 1; return v.map(z => (z - a) / r); }, g = nz('g'), c0 = nz('c'), b0 = nz('b'), pt = g.map((v, i) => v + 1.4 * c0[i] + (hayB ? .5 * b0[i] : 0)), f0 = pt.indexOf(Math.max(...pt)), FA = f0 ? f0 - 16 : 0;
+  const { f0, sum } = fase(R, Nq, idx, seg, T0, bajo, o2, m2, hayB), FA = f0 ? f0 - 16 : 0;
   // notas en su compás
   const db = R.map(e => 20 * Math.log10(e.e + 1e-9)), md = [...db].sort((a, b) => a - b)[db.length >> 1]; let N = R.map((e, i) => { const k = idx(e.s) - FA, r = Math.round(k), t = (Math.abs(k - r) > .3 ? Math.round(k * 2) / 2 : r) * 240; return { t, d: Math.max(120, Math.round((e.z - e.s) / T0) * 240), m: e.m, v: Math.max(.36, Math.min(1.12, (76 + (db[i] - md) * 1.75 + (e.m >= 64 ? 6 : 0)) / 105)), ini: e.s }; }).filter(e => e.t >= 0);
   const u = new Map(); for (const e of N) { const k = e.t + '/' + e.m, o = u.get(k); if (!o || o.v < e.v) u.set(k, e); } N = [...u.values()].sort((a, b) => a.t - b.t || a.m - b.m);

@@ -1,0 +1,5 @@
+// Resumen de la versión de una canción con banda: node ver_banda.mjs r.json
+import fs from 'fs'; import { version } from '../js/version.js'; import { preparar } from '../js/analizar.js'; const c = JSON.parse(fs.readFileSync(process.argv[2])).canciones[0].c, p = version(c), r = preparar(c, p), b = c.tempos.map(t => t.bpm).sort((a, z) => a - z);
+console.log(c.titulo, 'compases', c.bars.length, c.bars[0].num + '/4', 'tempo', b[b.length >> 1].toFixed(1), 'cejilla', p.capo, 'notas', p.notas.length, r.pct, 'golpes', p.golpes.length, r.tono, 'rasgueo', r.rasgueo);
+let lar = 0, tap = 0, ag = 0; for (const g of r.G) { const f = g.n.filter(n => n.f).map(n => n.f); if (f.length && Math.max(...f) - Math.min(...f) > 4) lar++; const m = g.n.find(n => n.voz === 'm'); if (m && g.n.some(n => n !== m && n.v >= m.v)) tap++; } for (const n of p.notas) if (n.f > 9) ag++;
+console.log('estirones', lar, 'melodía tapada', tap, 'de', r.G.filter(g => g.n.some(n => n.voz === 'm')).length, 'trastes>9', ag); console.log(c.acordes.slice(0, 40).map(a => (a.t / 3840 + 1).toFixed(1) + a.n).join(' '));

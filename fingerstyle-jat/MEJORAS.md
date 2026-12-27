@@ -8,7 +8,7 @@ Revisar esta lista antes de cada cambio.
 - [x] 2026-12-26: guitarra real, golpes reales y solista que nunca se calla (pedido de Jorge, para todas las canciones)
 
 ## Pendientes
-- [ ] Elegir guitarra: española o de cuerdas de acero (propuesta)
+- [x] 2026-12-27: Elegir guitarra: española o de cuerdas de acero (propuesta)
 - [ ] Armónicos y rasgueado flamenco de dedos en los finales (propuesta)
 - [ ] Probar en el celular de Jorge
 - [x] 2026-12-26: «No te vayas nunca» desde el MIDI de karaoke; opción «Fácil»
@@ -26,12 +26,16 @@ Revisar esta lista antes de cada cambio.
 ## Pedido por Jorge (26 dic 2026, noche)
 - [ ] PRÓXIMA PRUEBA: baladas de Gipsy Kings (recordárselo al retomar). Flamenco puro, al final.
 - [ ] Meta: que el programa resuelva solo cada canción, sin que Jorge tenga que pedir arreglos. Su música: 80, 90 y 2000.
-- [ ] Probar también canciones instrumentales de guitarra sola (golpes tal como los toca el guitarrista).
+- [x] 2026-12-27: Probar también canciones instrumentales de guitarra sola (golpes tal como los toca el guitarrista).
 - Regla fija: todo muy realista, copiando los sonidos más parecidos a una guitarra de verdad. Economizar tokens.
-- [ ] Estilo «limpio» (versión 5): si a Jorge le gusta, ponerlo en la app para todas las canciones, con las secciones detectadas solas, y botón para guardar MIDI, MusicXML y Guitar Pro. El estilo «orquesta» quedaría como opción aparte.
-- [ ] Guitarra de acero (Shinyguitar acústica) dentro de la app, si a Jorge le gusta más que la de nailon.
-- [ ] Regla para el programa: buscar el tema de la introducción en todos los instrumentos (también vientos) y ponerlo sobre el rasgueo de la canción.
-- [ ] Regla para el programa: el ritmo de guitarra de la canción va en todas las partes donde suena en el original, más suave cuando hay voz, y se calla donde el original se calla.
-- [ ] Pasar METODO.md a la app: que arme sola el plan de cada canción (secciones, golpes del rasgueo, tema de la introducción).
-- [ ] Que la app reconozca sola la rumba (3 + 3 + 2) y no confunda el tempo, como pasó con «Un Amor».
-- [ ] Pasar a la app la guitarra nueva (grabaciones Meta Steel, barrido, resonancia y sala de `pruebas/guitarra.py`).
+- [x] 2026-12-27: Estilo «limpio» (versión 5): si a Jorge le gusta, ponerlo en la app para todas las canciones, con las secciones detectadas solas, y botón para guardar MIDI, MusicXML y Guitar Pro. El estilo «orquesta» quedaría como opción aparte.
+- [x] 2026-12-27: Guitarra de acero (Shinyguitar acústica) dentro de la app, si a Jorge le gusta más que la de nailon.
+- [x] 2026-12-27: Regla para el programa: buscar el tema de la introducción en todos los instrumentos (también vientos) y ponerlo sobre el rasgueo de la canción.
+- [x] 2026-12-27: Regla para el programa: el ritmo de guitarra de la canción va en todas las partes donde suena en el original, más suave cuando hay voz, y se calla donde el original se calla.
+- [x] 2026-12-27: Pasar METODO.md a la app: que arme sola el plan de cada canción (secciones, golpes del rasgueo, tema de la introducción).
+- [x] 2026-12-27: Que la app reconozca sola la rumba (3 + 3 + 2) y no confunda el tempo, como pasó con «Un Amor».
+- [x] 2026-12-27: Pasar a la app la guitarra nueva (grabaciones Meta Steel, barrido, resonancia y sala de `pruebas/guitarra.py`).
+- [ ] Que Jorge oiga las seis canciones hechas por la app y diga cuál no le gusta (todavía nadie las ha oído).
+- [ ] Canciones con banda: probar más de dos; el arreglo automático se midió solo con «No te vayas nunca» y «Un Amor».
+- [ ] Pasajes de Hotel California donde se quitaron notas que una mano no alcanza (203 de 3.100): dejarlas opcionales.
+- [ ] Guardar el sonido en MP3 (hoy WAV, que pesa más).

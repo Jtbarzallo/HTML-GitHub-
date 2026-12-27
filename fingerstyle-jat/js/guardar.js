@@ -7,11 +7,14 @@ export const guardar = async c => { try { if (await op('readwrite', s => s.put(c
 export const borrar = async id => { mem.delete(id); try { await op('readwrite', s => s.delete(id)); } catch { } };
 export const pref = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('fsj-' + k)); localStorage.setItem('fsj-' + k, JSON.stringify(v)); } catch { return null; } };
 const a64 = b => { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
+export async function bajar(filename, data, type) {
+  if (window.claude?.use) { const d = await window.claude.use('downloads'); if (!d) throw Error('Aquí no se puede descargar'); await d.save({ filename, data }); }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); }
+}
 export async function respaldar(solo) {
   const l = (await lista()).filter(c => !solo || c.id === solo), data = JSON.stringify({ app: 'fingerstyle-jat', version: 1, canciones: l.map(c => ({ ...c, bytes: a64(c.bytes) })) }), f = new Date(), p = n => String(n).padStart(2, '0');
   const filename = solo ? `Cancion lista ${l[0].titulo.replace(/[^\p{L}\p{N} ._-]/gu, ' ').trim()}.json` : `Respaldo Fingerstyle JAT ${f.getFullYear()}-${p(f.getMonth() + 1)}-${p(f.getDate())}.json`;
-  if (window.claude?.use) { const d = await window.claude.use('downloads'); if (!d) throw Error('Aquí no se puede descargar'); await d.save({ filename, data }); }
-  else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); }
+  await bajar(filename, data, 'application/json');
   if (!solo) pref('respaldo', l.length ? Math.max(...l.map(c => c.fecha)) : 0); return l.length;
 }
 export async function restaurar(tx) {
