@@ -6,7 +6,7 @@
 **Pedido de Jorge:** introducción con menos notas y largas; todo en una guitarra (pulgar e i-m-a); golpes, rasgueos y X escritos; armónicos; mano humana; fuerzas por oficio; nada de sonido de sintetizador.
 **Hecho:** `pruebas/solista.mjs` (arreglo, MIDI de una pista, MusicXML, tablatura), `pruebas/acero.py` (graba con Shinyguitar acústica, CC0: 240 tomas reales, 4 fuerzas y 4 tomas por nota) y `pruebas/a_gp.py` (Guitar Pro con X, armónicos, ligados y vibratos). Los armónicos salen de la toma real de la cuerda, dejando solo los parciales pares.
 **Error encontrado:** al pasar de MusicXML a Guitar Pro se perdían X, armónicos y ligados (también los ligados de la versión 5). Ahora se escriben directo y se cuentan al volver a abrir.
-**Comprobado:** 1000 notas; introducción de 13 a 5 notas por compás; ningún estirón mayor de 4 trastes, ningún dedo repetido; adelantos y atrasos de -15 a +42 ms.
+**Comprobado:** 1000 notas; introducción de 15 a 5 notas por compás; ningún estirón mayor de 4 trastes, ningún dedo repetido; adelantos y atrasos de -15 a +42 ms.
 **Pendiente:** es prueba de esta canción; no está en la app.
 
 ## 26 dic 2026 (noche 6) — Prueba de estilo limpio (versión 5)
