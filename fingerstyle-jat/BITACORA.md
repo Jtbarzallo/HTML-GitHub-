@@ -2,6 +2,12 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 26 dic 2026 (noche 6) — Prueba de estilo limpio (versión 5)
+**Pedido de Jorge:** dejar el enfoque de la versión 4; melodía nítida al frente, bajos alternados simples, huecos antes de cada frase, dinámica por secciones, rasgueos y golpes solo en los picos. Entregar MIDI de tres pistas, MusicXML y tablatura.
+**Hecho:** `pruebas/limpio.mjs` (arreglo y archivos, con un plan por canción) y `pruebas/limpio.py` (graba con guitarras reales y saca el Guitar Pro). Se escribe en Mi menor: la voz queda en los trastes 0 a 8. Cejilla 5 para el tono del disco. En `sonido.js`, vibrato estrecho solo si la nota trae `vb`.
+**Comprobado:** 1218 notas (la versión 4 tenía 2905), ningún estirón mayor de 4 trastes, ninguna nota por encima de la melodía, compases completos en MusicXML, Guitar Pro abierto de nuevo con las mismas notas.
+**Pendiente:** es una prueba solo de esta canción. No está dentro de la app hasta que Jorge diga qué salió bien y qué salió mal.
+
 ## 26 dic 2026 (noche 5) — La voz en su altura, el punteo adelante y un sonido más bonito
 **Lo que dijo Jorge:** mejoró, pero la parte cantada suena a sintetizador y muy aguda; falta el punteo, que es muy bonito; que la guitarra suene más bonita.
 **Causas:** la voz se tocaba una octava más arriba que Perales; llevaba un vibrato hecho por computadora, uña dura y agudos subidos; y el motivo rasgueado (noche 4) tapaba las frases de guitarra solista.

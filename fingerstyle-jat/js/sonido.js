@@ -92,6 +92,7 @@ export class Motor {
     const o = ctx.createBufferSource(), g = ctx.createGain(), p = 2 ** ((n.m - x.m + (Math.random() - .5) * .05) / 12); o.buffer = x.b; o.playbackRate.value = p; let sa = o, ini = x.ini, vol = v * 1.9;
     if (n.gl) { const t = Math.min(.13, d * .3); o.playbackRate.setValueAtTime(p * 2 ** (n.gl / 12), c); o.playbackRate.setValueAtTime(p * 2 ** (n.gl / 12), c + .03); o.playbackRate.exponentialRampToValueAtTime(p, c + .03 + t); this.golpe(c, .16, 'arrastre'); } // el dedo se arrastra hasta la nota
     else if (n.sl) o.playbackRate.setTargetAtTime(p * 1.06, c + d * .8, .05);
+    if (n.vb && d > 1) { const l = ctx.createOscillator(), h = ctx.createGain(); l.frequency.value = 4.7 + Math.random() * .5; h.gain.setValueAtTime(0, c + .4); h.gain.linearRampToValueAtTime(6, c + .9); l.connect(h); h.connect(o.detune); l.start(c); l.stop(c + d + .3); } // vibrato estrecho: 6 centésimas de semitono, solo en notas largas
     if (n.ho) { ini += .018; vol *= .75; } // ligado: suena sin el ataque de la uña
     if (n.pm) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; o.connect(f); sa = f; d = Math.min(d, .2); }
     sa.connect(g); g.connect(gGui); g.gain.setValueAtTime(n.ho || n.gl ? 0 : vol, c); if (n.ho || n.gl) g.gain.linearRampToValueAtTime(vol, c + .006); g.gain.setValueAtTime(vol, c + d); g.gain.setTargetAtTime(0, c + d, .045); o.start(c, ini); o.stop(c + d + .35); this.guarda(o);
