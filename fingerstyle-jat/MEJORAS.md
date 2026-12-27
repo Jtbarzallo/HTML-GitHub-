@@ -22,3 +22,9 @@ Revisar esta lista antes de cada cambio.
 - [ ] Versión fácil de un pasaje difícil (propuesta)
 - [ ] Convertir en app Android (propuesta)
 - [ ] Agregarla a «Mis Programas JAT»
+
+## Pedido por Jorge (26 dic 2026, noche)
+- [ ] PRÓXIMA PRUEBA: baladas de Gipsy Kings (recordárselo al retomar). Flamenco puro, al final.
+- [ ] Meta: que el programa resuelva solo cada canción, sin que Jorge tenga que pedir arreglos. Su música: 80, 90 y 2000.
+- [ ] Probar también canciones instrumentales de guitarra sola (golpes tal como los toca el guitarrista).
+- Regla fija: todo muy realista, copiando los sonidos más parecidos a una guitarra de verdad. Economizar tokens.
