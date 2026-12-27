@@ -73,7 +73,7 @@ class MainActivity : Activity() {
             if (u.scheme != "content") continue
             val n = contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "Cancion.mp3"
             val t = File(recibidos, ".tmp"); contentResolver.openInputStream(u)!!.use { e -> FileOutputStream(t).use { e.copyTo(it) } }; t.renameTo(File(recibidos, n.replace(Regex("[/\\\\%#?]"), " ").replace("..", ".")))
-        } catch (e: Exception) { android.util.Log.w("FSJAT", "recibir", e) } }.start()
+        } catch (e: Exception) { android.util.Log.w("FSJAT", "recibir", e); runOnUiThread { android.widget.Toast.makeText(this, "No pude recibir esa canción. Ábrela con «Subir una canción»", android.widget.Toast.LENGTH_LONG).show() } } }.start()
     }
 
     /** Lo que la pantalla le puede pedir a Android. */
