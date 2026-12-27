@@ -2,6 +2,12 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 26 dic 2026 (noche 9) — Versión 8: el rasgueo también bajo la voz
+**Lo que dijo Jorge:** la introducción de la versión 7 está excelente, así suena la guitarra en la canción; ese ritmo se repite en muchas partes y quiere ponerlo donde aparece.
+**Encontrado:** en el original el rasgueo suena en casi toda la canción; solo para en los compases 43 a 45, 95, 110 y en el final.
+**Arreglo:** el mismo rasgueo debajo de la voz, más suave, solo en las cuerdas que la melodía deja libres; rasgueados de cinco golpes donde la voz calla al cerrar una vuelta. La melodía y la introducción no cambiaron (comparadas nota por nota).
+**Comprobado:** en estrofas, coros y puente la melodía queda de 1 a 4 decibelios por encima de todo lo demás junto; ningún estirón mayor de 4 trastes.
+
 ## 26 dic 2026 (noche 8) — Versión 7: introducción con rasgueo flamenco
 **Lo que dijo Jorge:** la parte cantada suena muy bien; antes de ella son notas sueltas que no van con la canción; debería ir un rasgueo flamenco parecido a la original.
 **Causa:** en la versión 6 se quitó el tema de la introducción (Mi-Re-Do-Re en el original, lo tocan saxofón y metales) y el rasgueo continuo de la guitarra.

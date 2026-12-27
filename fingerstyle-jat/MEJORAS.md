@@ -31,3 +31,4 @@ Revisar esta lista antes de cada cambio.
 - [ ] Estilo «limpio» (versión 5): si a Jorge le gusta, ponerlo en la app para todas las canciones, con las secciones detectadas solas, y botón para guardar MIDI, MusicXML y Guitar Pro. El estilo «orquesta» quedaría como opción aparte.
 - [ ] Guitarra de acero (Shinyguitar acústica) dentro de la app, si a Jorge le gusta más que la de nailon.
 - [ ] Regla para el programa: buscar el tema de la introducción en todos los instrumentos (también vientos) y ponerlo sobre el rasgueo de la canción.
+- [ ] Regla para el programa: el ritmo de guitarra de la canción va en todas las partes donde suena en el original, más suave cuando hay voz, y se calla donde el original se calla.
