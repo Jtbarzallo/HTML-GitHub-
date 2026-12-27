@@ -1,31 +1,33 @@
 // Reproductor: todo son grabaciones de guitarra real (ver sonidos/LEEME.md). Acompañamiento sencillo, metrónomo, velocidad y repetición.
-let ctx, sal, gGui, gBan, gMet, ruido, banco = null, cargando; const notas = new Map(), golpes = {}, AFI = [40, 45, 50, 55, 59, 64];
+let ctx, sal, gGui, gBan, gMet, cv0, ruido, banco = null, cargando, tipo = 'acero', salaB = null; const notas = new Map(), golpes = {}, bancos = {}, AFI = [40, 45, 50, 55, 59, 64], GAN = 1.6;
 
 function mesa(c) { // guitarra → madera → sala → salida
   const comp = c.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 2; comp.attack.value = .012; comp.release.value = .2; const tot = c.createGain(); tot.gain.value = .62; comp.connect(tot); tot.connect(c.destination);
   const sal = c.createGain(); sal.gain.value = .5; sal.connect(comp); const gGui = c.createGain(), gBan = c.createGain(), gMet = c.createGain(); gBan.gain.value = .3;
-  const eq = (t, f, g, q = .8) => { const n = c.createBiquadFilter(); n.type = t; n.frequency.value = f; n.gain.value = g; n.Q.value = q; return n; }, a = eq('highpass', 62, 0, .7), b = eq('peaking', 245, -6, .75), d = eq('peaking', 2800, 7, .65), e = eq('highshelf', 5700, 9.5);
-  gGui.connect(a); a.connect(b); b.connect(d); d.connect(e); e.connect(sal);
-  const L = c.sampleRate * 1.7 | 0, ir = c.createBuffer(2, L, c.sampleRate); for (let q = 0; q < 2; q++) { const x = ir.getChannelData(q); let z = 0; for (let i = 0; i < L; i++) { const k = 1 - i / L, al = .12 + .5 * k; z += al * ((Math.random() * 2 - 1) - z); x[i] = z * k ** 4 * (i < 400 ? i / 400 : 1); } for (const [t, g] of [[.007, .5], [.013, .4], [.021, .3], [.034, .22]]) x[(t + q * .0017) * c.sampleRate | 0] += g; }
-  const cv = c.createConvolver(), eco = c.createGain(); cv.buffer = ir; eco.gain.value = .36; e.connect(cv); cv.connect(eco); eco.connect(sal); gBan.connect(sal); gMet.connect(sal); return { sal, gGui, gBan, gMet };
+  const a = c.createBiquadFilter(); a.type = 'highpass'; a.frequency.value = 52; gGui.connect(a); a.connect(sal);
+  const cv = c.createConvolver(), eco = c.createGain(); cv.normalize = false; if (salaB) cv.buffer = salaB; eco.gain.value = .177; a.connect(cv); cv.connect(eco); eco.connect(sal); gBan.connect(sal); gMet.connect(sal); return { sal, gGui, gBan, gMet, cv };
 }
 export function contexto() {
-  if (ctx) return ctx; ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); ({ sal, gGui, gBan, gMet } = mesa(ctx));
+  if (ctx) return ctx; ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); ({ sal, gGui, gBan, gMet, cv: cv0 } = mesa(ctx));
   ruido = ctx.createBuffer(1, ctx.sampleRate * .3 | 0, ctx.sampleRate); const r = ruido.getChannelData(0); for (let i = 0; i < r.length; i++) r[i] = Math.random() * 2 - 1; return ctx;
 }
 export const salida = () => ({ ctx, sal }); // para las pruebas
-const abre = (a, n) => ctx.decodeAudioData(banco.b.slice(a, a + n)).then(b => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .004) i++; return { b, ini: Math.max(0, i / b.sampleRate - .0015) }; });
+const abre = (a, n, b = banco.b) => ctx.decodeAudioData(b.slice(a, a + n)).then(b => { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .004) i++; return { b, ini: Math.max(0, i / b.sampleRate - .0015) }; });
+const trae = async (f, j) => { const r = await fetch('sonidos/' + f); if (!r.ok) throw Error('sonido'); return j ? r.json() : r.arrayBuffer(); };
+export const guitarraDe = t => { if (t === tipo) return; tipo = t; banco = null; notas.clear(); cargando = null; }; // 'acero' o 'nailon'
 export function cargarSonidos() {
-  contexto();
+  contexto(); const t = tipo;
   return cargando ||= (async () => {
-    const [j, b] = await Promise.all(['json', 'bin'].map(async e => { const r = await fetch('sonidos/guitarra.' + e); if (!r.ok) throw Error('sonido'); return e === 'json' ? r.json() : r.arrayBuffer(); })); banco = { b, n: new Map(j.n.map(x => [x[0] + '.' + x[1] + '.' + x[2], x])) };
-    for (const k in j.g) golpes[k] = await Promise.all(j.g[k].map(([a, n]) => abre(a, n)));
+    if (!golpes.caja) { const [j, b, i] = await Promise.all([trae('golpes.json', 1), trae('golpes.bin'), trae('sala.mp3')]); salaB = await ctx.decodeAudioData(i); cv0.buffer = salaB; for (const k in j.g) golpes[k] = await Promise.all(j.g[k].map(([a, n]) => abre(a, n, b))); }
+    if (!bancos[t]) { const [j, b] = await Promise.all([trae(t + '.json', 1), trae(t + '.bin')]); bancos[t] = { b, n: new Map(j.n.map(x => [x[0] + '.' + x[1] + '.' + x[2], x])) }; }
+    if (t === tipo) banco = bancos[t];
   })().catch(e => { cargando = null; throw e; });
 }
 // Cada nota sale de la misma cuerda y el mismo traste (o el de al lado) donde se toca, con la fuerza que toca
-const donde = (s, f, v, alt) => { f = Math.max(0, Math.min(19, f)); let q = f >= 19 ? 19 : f % 2 ? f + (alt ? 1 : -1) : f; if (q > 18) q = 19; return s + '.' + q + '.' + v; };
-const capa = v => v > .78 ? 3 : v > .5 ? 2 : 1;
-async function preparaNotas(l) { const pide = new Set(); for (const n of l) for (const v of n.can ? [2] : [capa(n.v - .07), capa(n.v + .07)]) for (const a of [0, 1]) pide.add(donde(n.s, n.fr, v, a)); await Promise.all([...pide].filter(k => !notas.has(k) && banco.n.has(k)).map(async k => { const x = banco.n.get(k); notas.set(k, { ...await abre(x[3], x[4]), m: AFI[x[0]] + x[1] + x[5] / 100 }); })); }
+// alt: 0 la toma de ese traste, 1 y 2 las de los trastes vecinos. Así la misma nota nunca suena calcada dos veces
+const donde = (s, f, v, alt) => { f = Math.max(0, Math.min(19, f)); let q = f >= 19 ? 19 : f % 2 ? f + (alt ? 1 : -1) : f + (alt === 2 && f > 1 ? -2 : alt && f ? 2 : 0); if (q > 18) q = 19; return s + '.' + q + '.' + v; };
+const capa = (v, x = {}) => x.ras ? v > .92 ? 3 : v > .56 ? 2 : 1 : x.voz === 'm' ? v > 1.0 ? 3 : v > .45 ? 2 : 1 : v > .86 ? 2 : 1;
+async function preparaNotas(l) { const pide = new Set(), b = banco; for (const n of l) for (const v of [capa(n.v * .93, n), capa(n.v * 1.07, n)]) for (const a of [0, 1, 2]) pide.add(donde(n.s, n.fr, v, a)); await Promise.all([...pide].filter(k => !notas.has(k) && b.n.has(k)).map(async k => { const x = b.n.get(k), y = { ...await abre(x[3], x[4], b.b), m: AFI[x[0]] + x[1] + x[5] / 100 }; if (b === banco) notas.set(k, y); })); }
 const cuerdaDe = m => { let s = 5; while (s && m < AFI[s]) s--; return { s, fr: Math.max(0, Math.min(19, Math.round(m - AFI[s]))) }; };
 
 export class Motor {
@@ -36,10 +38,12 @@ export class Motor {
     this.fin = r.fin;
     // mano humana: nadie toca dos veces igual, ni clavado en el reloj
     const hum = t => { const x = Math.sin(t * 12.9898) * 43758.5453; return x - Math.floor(x) - .5; };
-    this.ev = [];
-    for (const g of r.G) g.n.forEach((n, i) => { // rasgueo: las cuerdas salen una tras otra
-      const k = g.ras ? (g.dir > 0 ? i : g.n.length - 1 - i) : 0; this.ev.push({ t: g.t, d: n.d, n: { ...n, s: n.s, fr: Math.max(0, Math.min(19, n.m - AFI[n.s])) }, ret: g.ras ? k * (n.rg ? .028 : .0095) : g.n.length > 1 ? i * .006 : 0, ras: g.ras, dir: g.dir, h: hum(g.t) });
-    });
+    this.ev = []; const c1 = r.directo; // una guitarra copiada: cada nota va con el atraso y la fuerza que le dio el guitarrista
+    for (const g of r.G) { const fu = Math.max(...g.n.map(n => n.v)); g.n.forEach((n, i) => { // rasgueo: las cuerdas salen una tras otra
+      const k = g.ras ? (g.dir > 0 ? i : g.n.length - 1 - i) : 0; this.ev.push({ t: g.t, d: n.d, n: { ...n, s: n.s, fr: Math.max(0, Math.min(19, n.m - AFI[n.s])) }, ret: c1 ? n.o || 0 : g.ras ? (n.rg ? .13 : .034 - .016 * Math.min(1, fu)) * (.9 + hum(g.t + 7) * .4) * (k / Math.max(1, g.n.length - 1)) ** .85 : g.n.length > 1 ? i * .004 : 0, pe: g.ras && !c1 ? g.dir > 0 ? .88 + .2 * k / Math.max(1, g.n.length - 1) : 1.08 - .34 * k / Math.max(1, g.n.length - 1) : 1, ras: g.ras && !c1, dir: g.dir, h: hum(g.t + n.s * 31) });
+    }); }
+    if (c1) { const sig = []; for (let i = this.ev.length; i--;) { const e = this.ev[i], s = e.n.s, z = sig[s] ?? 1e12; sig[s] = e.t; e.d = Math.min(z - e.t, Math.max(e.d + 960, 1920)); } } // la cuerda queda sonando hasta que se vuelve a tocar
+    this.directo = c1;
     for (const x of r.golpes) this.ev.push({ t: x.t, golpe: x.k, v: x.v });
     this.ev.sort((a, b) => a.t - b.t);
     this.res = resto.flatMap(p => p.notas.map(n => ({ t: n.t, d: n.d, n, p }))).sort((a, b) => a.t - b.t);
@@ -81,21 +85,22 @@ export class Motor {
   }
   guitarra(e, c, r = 1) {
     if (e.golpe) return this.voz.r && this.golpe(c, e.v ?? .6, e.golpe);
-    const n = e.n; if (!this.voz[n.voz]) return; const d = e.d / 960 * 60 / this.bpm(e.t) / r, v = Math.max(.08, Math.min(1, n.v * (1 + e.h * .16)));
+    const n = e.n; if (!this.voz[n.voz]) return; const d = e.d / 960 * 60 / this.bpm(e.t) / r, v = Math.max(.08, Math.min(1.15, n.v * (1 + e.h * (this.directo ? .04 : .12))));
     if (n.x) return e.ret === 0 ? this.golpe(c, v * .7, 'apagado') : null;
-    this.cuerda({ ...n, v }, c + Math.max(0, .005 + e.h * .009) + e.ret, Math.max(d, .25), v * (n.can ? 1.2 : n.voz === 'm' ? 1.12 : e.ras ? .5 : n.voz === 'b' ? .85 : .72));
+    const q = { ...n, v, ras: e.ras }, g = v ** 1.5 * e.pe * (this.directo ? n.voz === 'm' ? 1.5 : 1.05 : n.voz === 'm' ? 1.55 : e.ras ? .66 : n.voz === 'b' ? 1.05 : .9) * (capa(v, q) === 1 ? 1.2 : 1);
+    this.cuerda(q, Math.max(ctx.currentTime, c + (this.directo ? 0 : .005 + e.h * .009) + e.ret / r), Math.max(d, .12), g);
   }
   cuerda(n, c, d, v) {
-    const q = n.s >= 0 && n.fr >= 0 ? n : { ...n, ...cuerdaDe(n.m) }, alt = Math.random() < .5; let x; for (const l of [n.can ? 2 : capa(n.v ?? v), 2, 1, 3]) // quien canta se toca con la yema: cálido
-      if (x = notas.get(donde(q.s, q.fr, l, alt)) || notas.get(donde(q.s, q.fr, l, !alt))) break;
+    const q = n.s >= 0 && n.fr >= 0 ? n : { ...n, ...cuerdaDe(n.m) }, w = this.tomas ||= {}, kk = q.s + '.' + q.fr, alt = [0, 1, 0, 2][w[kk] = ((w[kk] ?? -1) + 1) % 4]; let x; for (const l of [capa(n.v ?? v, q), 2, 1, 3])
+      if (x = notas.get(donde(q.s, q.fr, l, alt)) || notas.get(donde(q.s, q.fr, l, 0)) || notas.get(donde(q.s, q.fr, l, 1))) break;
     if (!x) { let mj = 99; for (const y of notas.values()) if (Math.abs(y.m - n.m) < mj) { mj = Math.abs(y.m - n.m); x = y; } if (!x) return; }
-    const o = ctx.createBufferSource(), g = ctx.createGain(), p = 2 ** ((n.m - x.m + (Math.random() - .5) * .05) / 12); o.buffer = x.b; o.playbackRate.value = p; let sa = o, ini = x.ini, vol = v * 1.9;
+    const o = ctx.createBufferSource(), g = ctx.createGain(), p = 2 ** ((n.m - x.m + (Math.random() - .5) * .05) / 12); o.buffer = x.b; o.playbackRate.value = p; let sa = o, ini = x.ini, vol = v * GAN;
     if (n.gl) { const t = Math.min(.13, d * .3); o.playbackRate.setValueAtTime(p * 2 ** (n.gl / 12), c); o.playbackRate.setValueAtTime(p * 2 ** (n.gl / 12), c + .03); o.playbackRate.exponentialRampToValueAtTime(p, c + .03 + t); this.golpe(c, .16, 'arrastre'); } // el dedo se arrastra hasta la nota
     else if (n.sl) o.playbackRate.setTargetAtTime(p * 1.06, c + d * .8, .05);
     if (n.vb && d > 1) { const l = ctx.createOscillator(), h = ctx.createGain(); l.frequency.value = 4.7 + Math.random() * .5; h.gain.setValueAtTime(0, c + .4); h.gain.linearRampToValueAtTime(6, c + .9); l.connect(h); h.connect(o.detune); l.start(c); l.stop(c + d + .3); } // vibrato estrecho: 6 centésimas de semitono, solo en notas largas
     if (n.ho) { ini += .018; vol *= .75; } // ligado: suena sin el ataque de la uña
     if (n.pm) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; o.connect(f); sa = f; d = Math.min(d, .2); }
-    sa.connect(g); g.connect(gGui); g.gain.setValueAtTime(n.ho || n.gl ? 0 : vol, c); if (n.ho || n.gl) g.gain.linearRampToValueAtTime(vol, c + .006); g.gain.setValueAtTime(vol, c + d); g.gain.setTargetAtTime(0, c + d, .045); o.start(c, ini); o.stop(c + d + .35); this.guarda(o);
+    sa.connect(g); g.connect(gGui); g.gain.setValueAtTime(n.ho || n.gl ? 0 : vol, c); if (n.ho || n.gl) g.gain.linearRampToValueAtTime(vol, c + .006); g.gain.setValueAtTime(vol, c + d); g.gain.setTargetAtTime(0, c + d, n.ras ? .03 : .06); o.start(c, ini); o.stop(c + d + .35); this.guarda(o);
   }
   guarda(o) { this.vivas.add(o); o.onended = () => this.vivas.delete(o); }
   golpe(c, v, k = 'apagado') { // grabaciones de golpes de verdad; cada vez una toma distinta
@@ -114,13 +119,13 @@ export class Motor {
     o.type = largo ? 'sawtooth' : 'triangle'; o.frequency.value = 440 * 2 ** ((n.m - 69) / 12); f.type = 'lowpass'; f.frequency.value = largo ? 1400 : 2600; o.connect(f); f.connect(g); g.connect(gBan);
     g.gain.setValueAtTime(0, c); g.gain.linearRampToValueAtTime(v, c + (largo ? .04 : .006)); if (!largo) g.gain.setTargetAtTime(v * .25, c + .01, .5); g.gain.setTargetAtTime(0, c + d, .05); o.start(c); o.stop(c + d + .35); this.guarda(o);
   }
-  async lista() { await cargarSonidos(); if (this.hecha !== this.ev) { const ev = this.ev, l = ev.filter(e => e.n).map(e => e.n); if (this.res.some(e => e.p.prog >= 24 && e.p.prog <= 31)) for (const m of new Set(this.res.filter(e => e.p.prog >= 24 && e.p.prog <= 31).map(e => e.n.m))) l.push({ ...cuerdaDe(m), v: .6 }); await preparaNotas(l); this.hecha = ev; } }
+  async lista() { await cargarSonidos(); if (this.hecha !== this.ev || this.hechaT !== tipo) { const ev = this.ev, l = ev.filter(e => e.n).map(e => ({ ...e.n, ras: e.ras })); if (this.res.some(e => e.p.prog >= 24 && e.p.prog <= 31)) for (const m of new Set(this.res.filter(e => e.p.prog >= 24 && e.p.prog <= 31).map(e => e.n.m))) l.push({ ...cuerdaDe(m), v: .6, voz: 'a' }); await preparaNotas(l); this.hecha = ev; this.hechaT = tipo; } }
   // Graba la versión completa sin esperar a que suene (la usan las pruebas y las muestras)
   async grabar(hasta = this.fin) {
     this.parar(); contexto(); await this.lista(); const real = { ctx, sal, gGui, gBan, gMet }, D = this.seg(hasta) + 3, oc = new OfflineAudioContext(2, D * 44100 | 0, 44100); ctx = oc; ({ sal, gGui, gBan, gMet } = mesa(oc));
     try { for (const e of this.ev) if (e.t < hasta) this.guitarra(e, .1 + this.seg(e.t)); } finally { ({ ctx, sal, gGui, gBan, gMet } = real); this.vivas.clear(); } return oc.startRendering();
   }
-  async sonar(g) { contexto(); await ctx.resume(); await this.lista(); this.calla(); gGui.gain.value = 1; const c = ctx.currentTime + .02; g.n.forEach((n, i) => { const k = g.ras ? (g.dir > 0 ? i : g.n.length - 1 - i) * .02 : 0; this.cuerda({ ...n, fr: Math.max(0, Math.min(19, n.m - AFI[n.s])) }, c + k, Math.max(.8, Math.min(2.2, g.d / 960 * .7)), n.v * (g.ras ? .55 : .95)); }); }
+  async sonar(g) { contexto(); await ctx.resume(); await this.lista(); this.calla(); gGui.gain.value = 1; const c = ctx.currentTime + .02; g.n.forEach((n, i) => { const k = g.ras ? (g.dir > 0 ? i : g.n.length - 1 - i) * .02 : 0; this.cuerda({ ...n, fr: Math.max(0, Math.min(19, n.m - AFI[n.s])) }, c + k, Math.max(.8, Math.min(2.2, g.d / 960 * .7)), n.v ** 1.5 * (g.ras ? .66 : 1.3)); }); }
   calla() { for (const o of this.vivas) try { o.stop(); } catch { } this.vivas.clear(); }
   parar() { if (!this.on) return; const p = this.ahora(); this.on = false; clearInterval(this.reloj); clearTimeout(this.tO); this.orig?.pause(); this.calla(); this.pos = p; }
   async ir(t) { const o = this.on; if (o) this.parar(); this.pos = Math.max(0, Math.min(this.fin, t)); if (o) await this.tocar(); }

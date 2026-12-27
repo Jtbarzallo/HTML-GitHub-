@@ -95,7 +95,7 @@ export function preparar(c, pista) {
   // —— Acordes ——
   const nb = c.bars.length, acordes = [];
   if (c.acordes.length > 2 || c.oido) for (const a of c.acordes) {
-    const o = leerAcorde(a.n); if (pista.afD && pista.capo && o.r >= 0) { o.r = (o.r - pista.capo + 12) % 12; o.n = PC[o.r] + CLASES[o.c][0]; } // con cejilla se nombra la figura que se pone
+    const o = leerAcorde(a.n); if ((pista.afD || pista.directo) && pista.capo && o.r >= 0) { o.r = (o.r - pista.capo + 12) % 12; o.n = PC[o.r] + CLASES[o.c][0]; } // con cejilla se nombra la figura que se pone
     if (acordes.at(-1)?.n !== o.n) acordes.push({ t: a.t, ...o });
   } else {
     const src = c.pistas.filter(p => !p.bateria && p.prog < 112).flatMap(p => p.notas).sort((a, b) => a.t - b.t); let s0 = 0;
@@ -131,5 +131,5 @@ export function preparar(c, pista) {
   const cuenta = { b: 0, m: 0, a: 0, r: 0 }; for (const g of G) if (g.ras) cuenta.r++; else for (const n of g.n) cuenta[n.voz]++; for (const g of G) if (g.ras) for (const n of g.n) if (n.voz !== 'r') cuenta[n.voz]++; cuenta.r += (pista.golpes || []).length;
   const tot = Object.values(cuenta).reduce((a, b) => a + b, 0) || 1, pct = {}; for (const v in cuenta) pct[v] = Math.round(cuenta[v] / tot * 100);
   const fin = c.bars.at(-1).t + c.bars.at(-1).len;
-  return { af, ras: G.some(g => g.ras), capo: pista.capo || 0, G, notas: G.flatMap(g => g.n), porBar, acordes, tono, pct, cuenta, duros, rasgueo: top(pr), punteo: top(pp), quitadas, octava, fin, golpes: pista.golpes || [] };
+  return { af, ras: G.some(g => g.ras), capo: pista.capo || 0, G, notas: G.flatMap(g => g.n), porBar, acordes, tono, pct, cuenta, duros, rasgueo: top(pr), punteo: top(pp), quitadas, octava, fin, golpes: pista.golpes || [], directo: !!pista.directo };
 }

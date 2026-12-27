@@ -1,10 +1,11 @@
+import { solo, esSolo } from './solo.js';
 // De lo que se oye a la canción escrita: pulso, notas, melodía de la voz, acordes, golpes y silencios.
-const SR = 22050, FPS = SR / 256, med = v => [...v].sort((a, b) => a - b)[v.length >> 1];
+export const SR = 22050; const FPS = SR / 256, med = v => [...v].sort((a, b) => a - b)[v.length >> 1];
 const PC = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 export const T = f => f / FPS;
 
 function fft(re, im) { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } } for (let l = 2; l <= n; l <<= 1) { const a = -2 * Math.PI / l, wr = Math.cos(a), wi = Math.sin(a); for (let i = 0; i < n; i += l) { let r = 1, q = 0; for (let u = i; u < i + l / 2; u++) { const v = u + l / 2, x = re[v] * r - im[v] * q, y = re[v] * q + im[v] * r; re[v] = re[u] - x; im[v] = im[u] - y; re[u] += x; im[u] += y; const t = r * wr - q * wi; q = r * wi + q * wr; r = t; } } } }
-function flujo(x, ba) { // cuánto «ataca» el sonido en cada cuadro, por bandas
+export function flujo(x, ba) { // cuánto «ataca» el sonido en cada cuadro, por bandas
   const nn = 1024, n = Math.max(0, (x.length - nn) / 256 | 0), o = ba.map(() => new Float64Array(n)), an = new Float64Array(24), re = new Float64Array(nn), im = new Float64Array(nn), ve = Float64Array.from({ length: nn }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / nn)), co = Array.from({ length: 25 }, (_, i) => (nn / 2) ** (i / 24) | 0);
   for (let f = 0; f < n; f++) { for (let i = 0; i < nn; i++) { re[i] = x[f * 256 + i] * ve[i]; im[i] = 0; } fft(re, im); for (let b = 0; b < 24; b++) { let e = 0; for (let i = co[b]; i < Math.max(co[b] + 1, co[b + 1]); i++) e += re[i] * re[i] + im[i] * im[i]; const l = Math.log(1e-3 + e), d = f ? Math.max(0, l - an[b]) : 0; ba.forEach(([p, q], k) => { if (b >= p && b < q) o[k][f] += d; }); an[b] = l; } }
   return o;
@@ -87,6 +88,7 @@ export async function oir(P, s, ort, decir = () => { }) {
   for (const k in P) { if (k === "compas") continue; let e = 0; for (const v of P[k]) e += v * v; niv[k] = Math.sqrt(e / n); }
   for (let i = 0; i < n; i++) { arm[i] = P.bajo[i] + P.piano[i] + 1.6 * P.guitarra[i] + .7 * P.otros[i]; mez[i] = P.bateria[i] + arm[i]; mx = Math.max(mx, Math.abs(arm[i])); }
   if (mx > 1e-3) for (let i = 0; i < n; i++) arm[i] *= .7 / mx;
+  if (esSolo(niv)) { decir(.1, 'Es una guitarra sola: copio lo que toca'); const x = new Float32Array(n); let m = 0; for (const k in P) if (k !== 'bateria' && k !== 'compas') for (let i = 0; i < n; i++) x[i] += P[k][i]; for (const v of x) m = Math.max(m, Math.abs(v)); for (let i = 0; i < n; i++) x[i] *= .8 / (m || 1); const h = await cuadros(s, ort, x); decir(.9, 'Armando la tablatura'); return solo(P, h, niv); }
   const b = P.compas || pulso(mez), H = {}; let q = 0; for (const l of ['voz', 'bajo', 'guitarra', 'piano', 'otros']) { decir(.1 + .14 * q++, 'Escuchando las notas: ' + l); H[l] = await cuadros(s, ort, P[l]); }
   decir(.8, 'Escuchando los acordes'); H.arm = await cuadros(s, ort, arm); decir(.97, 'Armando la guitarra'); return armar(H, P, b, niv);
 }

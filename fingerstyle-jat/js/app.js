@@ -1,13 +1,14 @@
 import { leer, TIPOS } from './leer.js';
 import { arreglar, esGuitarra } from './digitar.js';
 import { preparar, enEspanol, figura, nota, DEDOS, PC } from './analizar.js';
-import { Motor, cargarSonidos, salida } from './sonido.js';
+import { Motor, cargarSonidos, guitarraDe, salida } from './sonido.js';
 import * as D from './dibujo.js';
 import * as G from './guardar.js';
 import { DEMOS } from './demos.js';
 import { version, banda } from './version.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+guitarraDe(G.pref('guitarra') || 'acero');
 const motor = new Motor(), S = { motor, ppq: 96, c: null, r: null, cual: 0 };
 let hoja = !!G.pref('hoja'), zoom = G.pref('zoom') || 1.12, cuenta = G.pref('cuenta') ?? true, sucio = true, tAviso, aSitio;
 const VOZ = [['b', 'Bajos'], ['m', 'Melodía'], ['a', 'Arpegio'], ['r', 'Rasgueo']], ORD = ['6ª', '5ª', '4ª', '3ª', '2ª', '1ª'], IZ = ['', 'índice', 'medio', 'anular', 'meñique'];
@@ -17,6 +18,7 @@ const pinta = () => { sucio = true; };
 // —— Abrir una canción ——
 function opciones(c) { // qué se puede tocar: cada guitarra, o un arreglo con toda la canción
   const o = [], mel = c.pistas.filter(p => !p.bateria && p.prog < 112), guis = mel.filter(esGuitarra);
+  if (c.oido?.solo) return { o: [{ p: c.pistas[0], n: 'Tal como la toca el guitarrista' }], i: 0 };
   if (c.oido) { const v = version(c); if (v) return { o: [{ p: v, n: 'Fingerstyle: toda la canción en una guitarra' }, { p: version(c, true), n: 'Fácil: solo melodía y bajo' }, ...mel.map((p, i) => ({ p, n: p.nombre || 'Pista ' + (i + 1) }))], i: 0 }; }
   const ar = mel.length > 1 || mel.length === 1 && !guis.length ? arreglar(c) : null;
   for (const p of guis.concat(mel.filter(p => !guis.includes(p)))) o.push({ p, n: p.nombre || 'Pista ' + (c.pistas.indexOf(p) + 1) });
@@ -65,7 +67,7 @@ async function separar() {
   const L = a.getChannelData(0).slice(), R = (a.numberOfChannels > 1 ? a.getChannelData(1) : a.getChannelData(0)).slice(); a = null; despierta(1);
   obrero = new Worker(new URL('obrero.js', import.meta.url), { type: 'module' }); const fin = t => { obrero?.terminate(); obrero = null; despierta(0); $('hojaInf').close(); if (t) avisar(t, 9000); };
   obrero.onerror = () => fin('No se pudo separar la canción en este equipo'); obrero.postMessage({ L, R, prueba: window.PRUEBA }, [L.buffer, R.buffer]);
-  obrero.onmessage = async ({ data: d }) => { if (d.P) { window.PISTAS = d.P; return; } if (d.e) return fin(d.e); if (d.c) { const c = d.c; c.titulo = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(); if (!version(c)) return fin('No encontré una melodía o acordes claros en esa grabación'); const id = 'c' + Date.now(); await G.guardar({ id, nombre: f.name, titulo: c.titulo, fecha: Date.now(), bytes, c }); poner(c, id, bytes); return fin('Lista. Esta es la versión para una guitarra'); } if ($('oBar')) { $('oBar').value = d.p; $('oQue').textContent = d.t; } };
+  obrero.onmessage = async ({ data: d }) => { if (d.P) { window.PISTAS = d.P; return; } if (d.e) return fin(d.e); if (d.c) { const c = d.c; c.titulo = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(); if (!c.oido.solo && !version(c)) return fin('No encontré una melodía o acordes claros en esa grabación'); const id = 'c' + Date.now(); await G.guardar({ id, nombre: f.name, titulo: c.titulo, fecha: Date.now(), bytes, c }); poner(c, id, bytes); return fin(c.oido.solo ? 'Lista. Era una guitarra sola: copié lo que toca, nota por nota' : 'Lista. Esta es la versión para una guitarra'); } if ($('oBar')) { $('oBar').value = d.p; $('oQue').textContent = d.t; } };
 }
 
 // —— Hojas de información ——
@@ -101,6 +103,7 @@ function verSonido() {
   const otras = resto(S.op[S.cual].p);
   mostrar('Sonido y guitarra', `${S.op.length > 1 ? `<h3>Qué toca la guitarra</h3><p>La opción de fingerstyle junta la melodía, el bajo y los acordes de toda la canción en una sola guitarra.</p>${S.op.map((o, i) => `<label class="sw"><span>${esc(o.n)}</span><input type="radio" name="pista" data-p="${i}" ${i === S.cual ? 'checked' : ''}></label>`).join('')}` : ''}
   ${motor.orig ? `<h3>Qué se oye</h3>${[['g', 'La guitarra'], ['o', 'La canción original'], ['l', 'Las dos juntas']].map(([m, n]) => `<label class="sw"><span>${n}</span><input type="radio" name="modo" data-m="${m}" ${m === motor.modo && !motor.compara ? 'checked' : ''}></label>`).join('')}<button class="gr cian" data-a="comparar">Comparar un pedazo</button><p>Suenan 4 compases de la canción original y enseguida los mismos en guitarra, una y otra vez. Para terminar, toca «Repitiendo».</p>` : ''}
+  <h3>Qué guitarra suena</h3>${[['acero', 'Cuerdas de acero', 'Brillante, como la guitarra electroacústica'], ['nailon', 'Cuerdas de nailon', 'Suave y cálida, como la guitarra española']].map(([k, n, q]) => `<label class="sw"><span>${n}<small>${q}</small></span><input type="radio" name="gui" data-g="${k}" ${(G.pref('guitarra') || 'acero') === k ? 'checked' : ''}></label>`).join('')}
   <label class="sw"><span>Acompañamiento<small>${otras.length ? 'Que suenen también los otros instrumentos' : 'Esta canción solo trae la guitarra'}</small></span><input type="checkbox" id="sBanda" ${motor.banda ? 'checked' : ''} ${otras.length ? '' : 'disabled'}></label>
   <label class="sw"><span>Metrónomo<small>Un toque en cada pulso, para no perder el ritmo</small></span><input type="checkbox" id="sMetro" ${motor.metro ? 'checked' : ''}></label>
   <label class="sw"><span>Contar antes de empezar<small>Da los golpes de un compás para prepararte</small></span><input type="checkbox" id="sCuenta" ${cuenta ? 'checked' : ''}></label>
@@ -169,7 +172,7 @@ $('bAtras').onclick = () => { S.pisada = null; motor.ir(motor.bucle ? motor.bucl
 const vel = async d => { await motor.velocidad(Math.round((motor.vel + d) * 20) / 20); botones(); }; $('bLento').onclick = () => vel(-.05); $('bRapido').onclick = () => vel(.05);
 $('voces').onclick = e => { const b = e.target.closest('.voz'); if (!b) return; const v = b.dataset.v; motor.voz[v] = !motor.voz[v]; b.setAttribute('aria-pressed', motor.voz[v]); };
 $('hCerrar').onclick = () => $('hojaInf').close(); $('hojaInf').onclick = e => { if (e.target === $('hojaInf')) $('hojaInf').close(); };
-$('hCuerpo').onchange = e => { const t = e.target; if (t.id === 'sBanda') motor.banda = t.checked; else if (t.id === 'sMetro') motor.metro = t.checked; else if (t.id === 'sCuenta') G.pref('cuenta', cuenta = t.checked); else if (t.id === 'sSube') motor.sube = t.checked; else if (t.dataset.m) { const o = motor.on; motor.parar(); motor.modo = t.dataset.m; if (motor.compara) { motor.compara = false; motor.bucle = null; botones(); } if (o) motor.tocar(); } else if (t.dataset.p) { elegir(+t.dataset.p); verSonido(); } };
+$('hCuerpo').onchange = e => { const t = e.target; if (t.id === 'sBanda') motor.banda = t.checked; else if (t.id === 'sMetro') motor.metro = t.checked; else if (t.id === 'sCuenta') G.pref('cuenta', cuenta = t.checked); else if (t.id === 'sSube') motor.sube = t.checked; else if (t.dataset.g) { const o = motor.on; motor.parar(); G.pref('guitarra', t.dataset.g); guitarraDe(t.dataset.g); if (o) motor.tocar().catch(() => avisar('No se pudo cargar el sonido. Revisa el internet')); } else if (t.dataset.m) { const o = motor.on; motor.parar(); motor.modo = t.dataset.m; if (motor.compara) { motor.compara = false; motor.bucle = null; botones(); } if (o) motor.tocar(); } else if (t.dataset.p) { elegir(+t.dataset.p); verSonido(); } };
 $('hCuerpo').onclick = async e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = b.dataset.i;
   try {
