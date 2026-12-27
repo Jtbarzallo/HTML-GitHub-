@@ -53,6 +53,25 @@ export function version(c, facil) {
 
   // Rasgueo o arpegio: sin voz manda el rasgueo; con voz, arpegio en las partes más íntimas y rasgueo en las que crecen (por frases de 4 compases)
   const cant = c.bars.map(b => M.some(n => !n.inst && n.t < b.t + L && n.t + n.d > b.t)), fr = b => { const a = b - b % 4; let x = 0, k = 0; for (let j = a; j < Math.min(nb, a + 4); j++) { x += sua[j]; k++; } return x / k; }, fv = cant.map((q, b) => q ? fr(b) : -1).filter(x => x >= 0).sort((a, b) => a - b), corte = fv[fv.length * .45 | 0] ?? 0, movida = nbt > nb * .25 || [...fue].reduce((a, b) => a + b, 0) / nb > 14;
+  // —— El motivo de los comienzos e intermedios ——
+  // Cuando nadie canta y piano o guitarra golpean acordes, lo que se reconoce es el ritmo de esos golpes y su nota de arriba:
+  // se rasguean esos acordes con esa nota cantando en la primera cuerda
+  const motivo = new Map(), acN = (t) => { const a = en(t); return a.r * 6 + a.c; };
+  for (let i = 0; i < nb;) {
+    if (cant[i]) { i++; continue; } let j = i; while (j < nb && !cant[j] && j - i < 8) j++; if (nb - j < 2 && j < nb) j = Math.min(nb, j); let mj = null;
+    for (const p of cor) { const gs = grupos(p.notas.filter(n => n.t >= c.bars[i].t && n.t < c.bars[j - 1].t + L && n.m >= 55), 60), llenos = gs.filter(g => new Set(g.n.map(n => n.m % 12)).size >= 2); if (gs.length < 6 || llenos.length < gs.length * .4) continue;
+      const activos = new Set(gs.map(g => g.t / L | 0)).size, lug = new Float32Array(N16); for (const g of gs) lug[Math.round(g.t % L / G) % N16]++; if (lug.filter(q => q > activos * .5).length > N16 * .8) continue; /* toca en todos lados: es fondo, no motivo */ const x = llenos.reduce((a, g) => a + g.n.reduce((q, n) => q + n.v, 0), 0) * (p.prog < 8 ? 1.5 : 1); if (!mj || x > mj.x) mj = { x, gs, activos }; }
+    if (mj) {
+      const h = new Float32Array(N16); for (const g of mj.gs) h[Math.round(g.t % L / G) % N16] += Math.min(1.5, .5 + g.n.length * .25); const mx = Math.max(...h), pos0 = [...h.keys()].filter(q => h[q] > Math.max(mj.activos * .45, mx * .4));
+      const arr = new Map(); for (const g of mj.gs) { const k = acN(g.t), a = en(g.t), pcs = TIPO[a.c].slice(0, 3).map(z => (z + a.r) % 12), t = g.n.filter(n => pcs.includes(n.m % 12) && n.m < 88).reduce((q, n) => !q || n.m > q.m ? n : q, null); if (!t) continue; const w = arr.get(k) || arr.set(k, new Float32Array(12)).get(k); w[t.m % 12] += t.v * (pos0.includes(Math.round(g.t % L / G) % N16) ? 1.5 : .5); }
+      if (pos0.length >= 4 && pos0.length <= N16 * .8) for (let b = i; b < j; b++) for (const q of pos0) {
+        const t = c.bars[b].t + q * G, w = arr.get(acN(t)), a = en(t); let pc = w ? w.indexOf(Math.max(...w)) : (a.r + TIPO[a.c][1]) % 12, m = 60 + pc; while (m < 67 + capo) m += 12; if (!motivo.has(b)) motivo.set(b, []); motivo.get(b).push({ t, m, inst: 1, mot: 1, d: G }); }
+    }
+    i = j;
+  }
+  // Si antes del primer motivo solo hay uno o dos compases de fondo (un coro, unas cuerdas), el solista entra de una vez con el motivo
+  const pm = [...motivo.keys()].sort((a, b) => a - b)[0]; if (pm > 0 && pm <= 2) for (let b = pm - 1; b >= 0; b--) { const mo = motivo.get(pm).filter(n => acN(n.t) === acN(c.bars[pm].t)), m0 = (mo[0] || motivo.get(pm)[0]).m; motivo.set(b, motivo.get(pm).map(n => ({ ...n, t: n.t - (pm - b) * L, m: acN(n.t - (pm - b) * L) === acN(n.t) ? n.m : m0 }))); }
+  if (motivo.size) { const q = M.filter(n => { const b = n.t / L | 0; return !motivo.has(b) || !n.inst && b >= (pm ?? 0) && !(b < 3 && pm > 0); }).concat(...motivo.values()).sort((a, b) => a.t - b.t); M.length = 0; for (const n of q) if (M.at(-1)?.t !== n.t) M.push(n); M.forEach((n, i) => { if (n.mot) n.d = Math.min(720, (M[i + 1]?.t ?? fin) - n.t); }); }
   const out = [], gol = [], pon = (t, s, f, v, voz, x) => out.push({ t, d: 960, s, f, m: af[s] + f, v: Math.min(1, v), voz, ...x });
   let pos = 0, vuelta = 0, antS = -1, antF = 0, antT = -9e9, kM = 0;
   const forma = (a, p) => { // el acorde en la parte del mástil donde está la melodía
@@ -61,9 +80,10 @@ export function version(c, facil) {
     const b = [0, 1, 2].find(s => o[s] >= 0 && (NORMAL[s] + o[s]) % 12 === k) ?? 0; for (let s = 0; s < b; s++) o[s] = -1; return o; };
   const lugar = (m, p) => { let mj = null, mx = 99; for (let s = 5; s >= 2; s--) { const f = m - af[s]; if (f < 0 || f > 17) continue; const x = (f === 0 ? .3 : f < p ? (p - f) * 1.5 : f > p + 3 ? (f - p - 3) * 1.5 : 0) + (5 - s) * .35; if (x < mx) { mx = x; mj = [s, f]; } } return mj || [5, Math.max(0, m - af[5])]; };
 
+  const conMotivo = (b, p) => { const m = motivo.get(b); if (!m) return p; const u = new Set(m.map(n => Math.round((n.t - c.bars[b].t) / G) * G)); return [...new Set([...u, 0, ...p.filter(x => x[0] % 480 === 0).map(x => x[0])])].sort((x, y) => x - y).map(x => [x, u.has(x) ? 1 : .3]); };
   for (let b = 0; b < nb; b++) {
-    const t0 = c.bars[b].t, e = sua[b], pat = ritmo(b), canta = cant[b], nueva = b % 8 === 0, cierre = b % 8 === 7 && b < nb - 1, ultimo = b === nb - 1, din = .72 + .28 * e;
-    const fuerte = facil ? false : canta ? movida && fr(b) > corte : movida || e > .6; // con fuerza rasguea; en lo suave arpegia
+    const t0 = c.bars[b].t, e = sua[b], pat = conMotivo(b, ritmo(b)), canta = cant[b], nueva = b % 8 === 0, cierre = b % 8 === 7 && b < nb - 1, ultimo = b === nb - 1, din = .72 + .28 * e;
+    const fuerte = facil ? false : motivo.has(b) || (canta ? movida && fr(b) > corte : movida || e > .6); // con fuerza rasguea; en lo suave arpegia
     const medios = [...new Set([0, L === 3840 ? 1920 : 0, ...ac.filter(a => a.t > t0 && a.t < t0 + L).map(a => a.t - t0)])].sort((x, y) => x - y);
     for (let q = 0; q < medios.length; q++) {
       const a0 = t0 + medios[q], a1 = t0 + (medios[q + 1] ?? L), A = en(a0), mm = M.filter(n => n.t >= a0 && n.t < a1);
@@ -71,25 +91,25 @@ export function version(c, facil) {
       const fg = forma(A, pos), ib = Math.max(0, fg.findIndex(f => f >= 0)), ib2 = [ib + 1, ib - 1].find(s => s >= 0 && s < 3 && fg[s] >= 0) ?? ib, den = [2, 3, 4, 5].filter(s => fg[s] >= 0 && s !== ib);
       // melodía
       const oc = new Map(); for (const n of mm) {
-        const [s, f] = lugar(n.m, pos), largo = n.d >= 1300 && n.inst && !facil && neg * .25 > .1; oc.set(n.t, s);
+        const [s, f] = n.mot && n.m - af[5] >= 0 ? [5, n.m - af[5]] : lugar(n.m, pos), largo = n.d >= 1300 && n.inst && !n.mot && !facil && neg * .25 > .1; oc.set(n.t, s);
         const x = {}; if (s === antS && n.t - antT < 700 && Math.abs(f - antF) >= 3 && Math.abs(f - antF) <= 7 && f && antF && n.d >= 480) x.gl = antF - f; // arrastre
         else if (s === antS && n.t - antT <= 260 && Math.abs(f - antF) <= 2 && f !== antF) x.ho = 1; // ligado
-        if (n.d >= 900 && f) x.vib = 1; pon(n.t, s, f, n.inst ? .86 : .95, 'm', x);
+        if (n.d >= 900 && f) x.vib = 1; pon(n.t, s, f, n.mot ? .9 : n.inst ? .86 : .95, 'm', x);
         if (largo) for (let u = 240; u < n.d - 120; u += 240) pon(n.t + u, s, f, .5 + .12 * Math.sin(u / n.d * Math.PI), 'm', { tr: 1 }); // trémolo: lo que harían los violines
         antS = s; antF = f; antT = n.t; }
       const viva = t => { while (kM < M.length - 1 && M[kM + 1].t <= t) kM++; const n = M[kM]; return n && n.t <= t && n.t + n.d > t ? n : null; };
       // acompañamiento
       for (const [u, w] of facil ? [[0, 1], [960, .6], [1920, .8], [2880, .6]].filter(x => x[0] < L) : pat) {
-        const t = t0 + u; if (t < a0 || t >= a1) continue; const sm = oc.get(t), mv = viva(t), sMel = sm ?? (mv ? lugar(mv.m, pos)[0] : 9), bajo = t === a0 || u % 1920 === 0, i16 = Math.round(u / G);
+        const t = t0 + u; if (t < a0 || t >= a1) continue; const sm = oc.get(t), mv = viva(t), sMel = sm ?? (mv && !mv.mot ? lugar(mv.m, pos)[0] : 9), bajo = t === a0 || u % 1920 === 0, i16 = Math.round(u / G);
         if (ultimo && u > 0) continue;
         if (bajo) pon(t, u % 3840 === 1920 && t !== a0 ? ib2 : ib, fg[u % 3840 === 1920 && t !== a0 ? ib2 : ib], .82 * din, 'b', {});
         else if (facil && u % 960 === 0) { for (const s of den) if (s < sMel) pon(t, s, fg[s], .45, 'a', {}); continue; }
         if (facil) continue;
         if (fuerte) {
-          const dir = G === 320 ? (i16 % 3 === 1 ? -1 : 1) : i16 % 2 ? -1 : i16 % 4 === 2 && !pat.some(([z]) => Math.round(z / G) % 2) ? -1 : 1, seco = mas.includes(u) && !bajo;
+          const dir = G === 320 ? (i16 % 3 === 1 ? -1 : 1) : i16 % 2 ? -1 : i16 % 4 === 2 && !pat.some(([z]) => Math.round(z / G) % 2) ? -1 : 1, seco = mas.includes(u) && !bajo && !motivo.has(b);
           if (seco && sm === undefined) { gol.push({ t, k: 'apagado', v: .7 * din }); continue; } // el rasgueo seco del 2 y el 4
-          const cs = [0, 1, 2, 3, 4, 5].filter(s => fg[s] >= 0 && s < sMel && (dir > 0 ? s > (bajo ? ib : ib + (w < .7 ? 1 : 0)) : s >= 2)); if (!cs.length) continue;
-          const v = (.36 + .4 * w) * din * (mv ? .72 : 1) * (dir < 0 ? .85 : 1); for (const s of cs) pon(t, s, fg[s], v, 'r', { br: dir, ...(nueva && u === 0 ? { rg: 1 } : {}) });
+          const cs = [0, 1, 2, 3, 4, 5].filter(s => fg[s] >= 0 && s < sMel && !(mv?.mot && sm === undefined && s < 2 && !bajo) && (dir > 0 ? s > (bajo ? ib : ib + (w < .7 ? 1 : 0)) : s >= 2)); if (!cs.length) continue;
+          const v = (.36 + .4 * w) * (motivo.has(b) ? Math.max(.8, din) : din) * (mv && !mv.mot ? .72 : 1) * (dir < 0 ? .85 : 1); for (const s of cs) pon(t, s, fg[s], v, 'r', { br: dir, ...(nueva && u === 0 ? { rg: 1 } : {}) });
         } else {
           const l = den.filter(s => s < sMel); if (!l.length || bajo && sm !== undefined) continue; if (bajo && l.length > 1 && !mv) { pon(t, l.at(-1), fg[l.at(-1)], .5 * din, 'a', {}); continue; } if (bajo) continue;
           const r = [0, 1, 2, 1, 2, 1][vuelta++ % 6]; pon(t, l[r % l.length], fg[l[r % l.length]], (.42 + .14 * w) * din, 'a', {}); if (!mv && u % 960 === 0 && l.length > 1) pon(t, l.at(-1), fg[l.at(-1)], .5 * din, 'a', {});

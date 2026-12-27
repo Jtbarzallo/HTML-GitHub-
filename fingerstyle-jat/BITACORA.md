@@ -2,6 +2,12 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 26 dic 2026 (noche 4) — El motivo del comienzo, rasgueado y con la primera cuerda
+**Lo que dijo Jorge:** al inicio debería sonar la primera cuerda, y esa parte es rasgueada porque tocan guitarra y piano. Tenía razón.
+**Causa:** el separador deja la guitarra en silencio los primeros 13 segundos (la mezcla con el piano), y para los intermedios se elegía una sola nota por vez, como en un solo: salía un Mi de adentro del acorde.
+**Arreglo (todas las canciones):** cuando nadie canta y se golpean acordes, se busca el ritmo que se repite y la nota de arriba de cada acorde, y se rasguea con esa nota en la primera cuerda. En esta canción: Do sobre La menor, La sobre Fa, Si sobre Sol. Si antes solo hay un fondo de coro, el motivo entra desde el primer compás.
+**Comprobado:** desde el MP3 y desde el MIDI salen las mismas notas en la primera cuerda.
+
 ## 26 dic 2026 (noche 3) — Guitarra de verdad y un solista que no se calla
 **Lo que dijo Jorge:** «no suena a guitarra, suena como un sintetizador»; al comienzo le falta rasgueo; un artista en un escenario no se queda callado; tiene que usar todos los recursos para que la guitarra suene como una orquesta; los golpes de tapa y de mástil y el apagado deben sonar como los reales.
 **Mi error:** los golpes eran sonidos creados por computadora y había 15 muestras muy comprimidas para toda la guitarra. Eso lo pidió desde el principio y no se revisó.
