@@ -3,10 +3,11 @@
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
 ## 26 dic 2026 (noche 10) — Segunda canción: «Un Amor», de Gipsy Kings (versión 1)
-**Punto de partida:** solo el audio, sin MIDI. Se siguió METODO.md.
+**Punto de partida:** el audio; después Jorge mandó un MIDI con voz, punteo y guitarras de ritmo por separado.
 **Error encontrado:** el detector de ritmo marcó 121 por minuto; la canción va a 92. Se enganchó a los golpes de tres del 3 + 3 + 2 de la rumba. Se corrigió a mano y se volvió a transcribir; `escuchar.js` ahora acepta un pulso ya corregido (`P.compas`).
-**Hecho:** voz nota por nota, rueda de acordes, punteos que contestan a la voz, rasgueo sacado de la grabación (golpe, silencio, golpe, apagado, golpe, acento) y guitarra de nailon. En La menor: tres semitonos arriba del disco.
-**Comprobado:** parecido de notas con la original 0,82 (al azar daría 0,68); dibujo del rasgueo 0,74; melodía por encima del resto; ningún estirón mayor de 4 trastes; «No te vayas nunca» no cambió.
+**Cómo se combinaron:** forma, tempo y acordes de la grabación (la rueda Bm-E-A-D-Bm-C#-F#m; el MIDI la simplifica y se comprobó con seis vueltas del coro); punteos, adornos de la voz y rasgueo del MIDI. El rasgueo sacado de oído coincidió con el del MIDI: golpes 1, 4, 6, 7 y 8, y en el 7 se levantan dos dedos.
+**Hecho:** guitarra de nailon, en La menor (tres semitonos arriba del disco).
+**Comprobado:** parecido de notas con la original 0,81 (al azar daría 0,68); melodía por encima del resto; ningún estirón mayor de 4 trastes; «No te vayas nunca» no cambió.
 
 ## 26 dic 2026 (noche 9) — Versión 8: el rasgueo también bajo la voz
 **Lo que dijo Jorge:** la introducción de la versión 7 está excelente, así suena la guitarra en la canción; ese ritmo se repite en muchas partes y quiere ponerlo donde aparece.

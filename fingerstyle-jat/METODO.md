@@ -15,3 +15,5 @@ Aprobado por Jorge el 26 dic 2026 con «No te vayas nunca» (versiones 7 y 8). M
 Herramientas: `pruebas/solista.mjs` (arreglo), `pruebas/acero.py` (sonido), `pruebas/a_gp.py` (Guitar Pro). Hoy el plan de cada canción lo prepara Claude; falta que la app lo haga sola.
 
 **Hechas:** «No te vayas nunca» (versión 8) y «Un Amor» de Gipsy Kings (versión 1, espera la opinión de Jorge).
+
+**Cuando hay audio y MIDI:** la grabación manda en forma, tempo y acordes; el MIDI sirve para punteos rápidos, adornos y golpes exactos. Si no coinciden, se mide contra la grabación.
