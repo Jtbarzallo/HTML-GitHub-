@@ -2,6 +2,13 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 26 dic 2026 (noche 8) — Versión 7: introducción con rasgueo flamenco
+**Lo que dijo Jorge:** la parte cantada suena muy bien; antes de ella son notas sueltas que no van con la canción; debería ir un rasgueo flamenco parecido a la original.
+**Causa:** en la versión 6 se quitó el tema de la introducción (Mi-Re-Do-Re en el original, lo tocan saxofón y metales) y el rasgueo continuo de la guitarra.
+**Arreglo:** rasgueo de rumba (abajo, arriba, apagado) con el tema en la primera cuerda, rasgueados de cinco golpes al cerrar cada vuelta y ritmo debajo del punteo. Igual en el interludio y, más suave, en el final. La parte cantada no se tocó.
+**Comprobado:** parecido de acordes con la introducción original: 0,69 antes, 0,84 ahora.
+**Regla para todas las canciones:** una introducción se arma con su tema y su ritmo de verdad, nunca con notas sueltas del acorde.
+
 ## 26 dic 2026 (noche 7) — Versión 6: una sola guitarra, de cuerdas de acero
 **Pedido de Jorge:** introducción con menos notas y largas; todo en una guitarra (pulgar e i-m-a); golpes, rasgueos y X escritos; armónicos; mano humana; fuerzas por oficio; nada de sonido de sintetizador.
 **Hecho:** `pruebas/solista.mjs` (arreglo, MIDI de una pista, MusicXML, tablatura), `pruebas/acero.py` (graba con Shinyguitar acústica, CC0: 240 tomas reales, 4 fuerzas y 4 tomas por nota) y `pruebas/a_gp.py` (Guitar Pro con X, armónicos, ligados y vibratos). Los armónicos salen de la toma real de la cuerda, dejando solo los parciales pares.

@@ -30,11 +30,12 @@ sec=lambda t:[s for s in R['secciones'] if s['ini']<=t+.05][-1]
 EXP={'pp':.62,'p':.72,'mp':.84,'mf':.95,'f':1.06};ul=None;sil=0
 for n in sorted(R['notas'],key=lambda n:n['ini']):
     e=EXP[sec(n['ini'])['dx']];t=max(0,n['ini'])
+    if n.get('callada'):continue
     if n.get('x'): # palma: cuerdas apagadas y un poco de madera
         k=vez['x']=vez.get('x',-1)+1;suma(MU[k*7%len(MU)][:12000],t,.13*n['v']/80*e);suma(PE[k*3%5][:14000],t,.17*n['v']/80*e);continue
     arm=n.get('arm');m=n['m'];base=m-12 if arm else m;v=n['v'];cv=(1 if v<66 else 2) if n['tr']!='mel' or n.get('mot') else (2 if v<110 else 3)
     if n['voz']=='b':cv=2 if v<92 else 3
-    if n.get('ras'):cv=2 if e<1 else 3
+    if n.get('ras'):cv=(2 if e<1 else 3) if not n.get('fz') else 1 if v<56 else 2 if v<86 else 3
     if arm:cv=3
     r=min(RA,key=lambda q:(abs(q-base),q>base));l=S[(r,cv)];k=vez[r]=vez.get(r,-1)+1;x,des=l[k%len(l)]
     d=n['dur']+(.05 if n['tr']=='mel' else .02);ln=int((d+.35)*SR);p=np.full(ln,2**((base-r-des)/12));tt=np.arange(ln)/SR
@@ -47,7 +48,7 @@ for n in sorted(R['notas'],key=lambda n:n['ini']):
     if q<len(y):E[q:]=np.exp(-np.arange(len(y)-q)/(SR*(.07 if n['tr']=='mel' else .11)))
     g=(v/100)**1.35*{'m':1.0,'b':.80,'a':.92,'r':.52,'h':1.15}[n['voz']]*(.72 if n.get('ho') else 1)*(1.08 if n['s']==5 else 1)
     suma(y*E,t,.105*g*e)
-    if n['s']<=2 and n['f'] and ul is not None and abs(ul-n['f'])>=2 and rg.random()<.45:suma(DE[int(rg.integers(len(DE)))],t-.07,.018*e);sil+=1
+    if n['s']<=2 and n['f'] and not n.get('fz') and ul is not None and abs(ul-n['f'])>=2 and rg.random()<.45:suma(DE[int(rg.integers(len(DE)))],t-.07,.018*e);sil+=1
     if n['s']<=2:ul=n['f'] or ul
     if n.get('cola') and rg.random()<.5:suma(RE[int(rg.integers(len(RE)))][:9000],t+d,.016)
 for g in R['golpes']:suma((MU[3] if g['k']=='apagado' else PE[1])[:16000],g['ini'],.30 if g['k']=='apagado' else .34)
