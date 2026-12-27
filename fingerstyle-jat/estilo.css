@@ -32,7 +32,7 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:6px;paddin
 #bTocar{width:62px;height:62px;border-radius:50%;background:var(--m);border:0;color:#071013;display:grid;place-items:center;flex:none}#bTocar svg{width:32px;fill:currentColor}
 .vel{display:flex;align-items:center;border:1px solid var(--linea);border-radius:22px}.vel button{border:0;width:44px;font-size:22px}.vel output{width:46px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 body.hoja #zonaGui{min-height:0}body.hoja #guitarra{display:none}body.hoja{grid-template-rows:auto 44px minmax(150px,1fr) auto auto auto auto}body.hoja .lado{position:static;display:flex}body.hoja #zonaGui{display:flex;justify-content:center;gap:8px;padding:4px 8px}body.hoja .pild{padding:0 11px}
-dialog{border:0;padding:0;color:inherit;background:var(--panel);width:min(560px,100%);max-width:none;max-height:88dvh;margin:auto auto 0;border-radius:20px 20px 0 0;overflow:auto;overscroll-behavior:contain}
+dialog{border:0;padding:0;color:inherit;background:var(--panel);width:min(560px,100%);max-width:none;max-height:88vh;max-height:88dvh;margin:auto auto 0;border-radius:20px 20px 0 0;overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#000a}
 .cab{position:sticky;top:0;background:var(--panel);display:flex;justify-content:space-between;align-items:center;padding:12px 14px 8px 18px;z-index:1}h2{font-size:21px}
 #hCuerpo{padding:4px 18px 26px}#hCuerpo h3{font-size:17px;margin:20px 0 6px}#hCuerpo p{color:#c6d0d9;margin-bottom:8px}

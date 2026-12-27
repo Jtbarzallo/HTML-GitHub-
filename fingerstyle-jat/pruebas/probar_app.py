@@ -63,5 +63,5 @@ def todo():
     sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1');time.sleep(4);foto('8-acostado');ok(js('document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight'),'acostado también cabe');sh('settings put system user_rotation 0')
 try:todo()
 except Exception:ok(False,'se cortó: '+traceback.format_exc()[-700:]);foto('falla')
-g=adb('logcat','-d').decode('utf8','replace').splitlines();open('capturas/log.txt','w').write('\n'.join([l for l in g if re.search('FSJAT|AndroidRuntime|chromium|ForegroundService',l)][-250:]))
+g=adb('logcat','-d').decode('utf8','replace').splitlines();open('capturas/log.txt','w').write('\n'.join([l for l in g if re.search('FSJAT|AndroidRuntime|chromium: \\[|ForegroundService',l) and 'StrictMode' not in l][-250:]))
 ok(not any('FATAL EXCEPTION' in l for l in g if 'AndroidRuntime' in l),'sin caídas');L.write(f'\nfallas: {mal}\n');L.close();sys.exit(mal>0)

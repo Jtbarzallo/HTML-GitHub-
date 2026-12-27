@@ -10,6 +10,7 @@ import { version, banda } from './version.js';
 import { aMidi, aXml, aGp } from './exportar.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+if (!HTMLElement.prototype.showPopover) { const a = $('aviso'); a.hidden = true; a.style.zIndex = 9; a.showPopover = () => { ($('hojaInf').open ? $('hojaInf') : document.body).append(a); a.hidden = false; }; a.hidePopover = () => { a.hidden = true; }; } // Android sin actualizar
 guitarraDe(G.pref('guitarra') || 'acero');
 const motor = new Motor(), S = { motor, ppq: 96, c: null, r: null, cual: 0 };
 let hoja = !!G.pref('hoja'), zoom = G.pref('zoom') || 1.12, cuenta = G.pref('cuenta') ?? true, sucio = true, tAviso, aSitio;
@@ -57,7 +58,7 @@ async function subir(fs) {
 // —— Grabaciones: separar, escuchar y armar la versión de guitarra ——
 let audioF; const MOVIL = /android|iphone|ipad|mobile/i.test(navigator.userAgent), sinExt = t => t.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(), pct = j => Math.round(100 * (j.hechas || 0) / (j.total || 1));
 async function grabacion(f) {
-  if (G.JAT) { G.mandar(await f.arrayBuffer()); G.JAT.separar('m' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), f.name); await vigila(); verFila(); return avisar('En la fila. Puedes apagar la pantalla o usar otras aplicaciones', 7000); }
+  if (G.JAT) { G.mandar(await f.arrayBuffer()); G.JAT.separar('m' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), f.name); await vigila(); verFila(); $('aviso').hidePopover(); return; }
   audioF = f; $('aviso').hidePopover();
   mostrar('Pasar una grabación a guitarra', `<p>La aplicación separa la voz, el bajo, la batería, la guitarra, el piano y los demás instrumentos, escucha qué toca cada uno y arma una versión para una sola guitarra. Se hace una sola vez por canción.</p>
   ${MOVIL ? '<p><b>En el celular es lento y calienta.</b> En una computadora es mucho más rápido: abre allá esta misma aplicación, sube la canción y al terminar toca «Pasar al celular».</p>' : '<p>Tarda varios minutos. Deja esta pestaña abierta.</p>'}
@@ -84,7 +85,7 @@ async function separar(j) {
 // —— En la aplicación de Android el celular separa por su cuenta: aquí se ve la fila y se arma lo que ya está ——
 const fallo = new Map(); let armando = 0, tr = []; const EST = { va: j => j.t, espera: () => 'En la fila, espera su turno', pausa: j => `Pausada en ${Math.round(j.p * 100)}%`, oida: j => fallo.get(j.id) || 'Armando la guitarra…', error: j => j.error };
 const filas = () => tr.map(j => `<div class="fila"><div class="n">${esc(sinExt(j.nombre))}<small>${esc(EST[j.estado](j))}</small>${j.estado === 'va' ? `<progress max="1" value="${j.p}"></progress>` : ''}</div><button class="red" data-a="borrarFila" data-i="${esc(j.id)}" aria-label="Quitar ${esc(sinExt(j.nombre))}">✕</button></div>`).join('') + (tr.some(j => /pausa|error/.test(j.estado)) ? '<button class="gr lleno" data-a="seguirFila">Seguir</button>' : tr.some(j => /va|espera/.test(j.estado)) ? '<button class="gr" data-a="pausarFila">Pausar</button>' : '');
-const verFila = () => { mostrar('Pasando a guitarra', `<div id="fila">${filas()}</div><p>El celular trabaja aunque apagues la pantalla. El avance se guarda solo: si se corta, sigue donde quedó.</p><button class="gr" data-a="subir">Agregar otra canción</button>`); };
+const verFila = () => { mostrar('Pasando a guitarra', `<div id="fila">${filas()}</div><p>El celular trabaja aunque apagues la pantalla o uses otras aplicaciones. El avance se guarda solo: si se corta, sigue donde quedó.</p><button class="gr" data-a="subir">Agregar otra canción</button>`); };
 async function vigila() {
   if (!G.JAT) return; tr = JSON.parse(G.JAT.trabajos()); const d = $('fila'); if (d && !d.querySelector('[data-si]')) d.innerHTML = filas() || '<p>No hay canciones en la fila.</p>';
   const rs = JSON.parse(G.JAT.recibidos()); if (rs.length && !vigila.r) { vigila.r = 1; try { const l = []; for (const n of rs) { l.push(new File([await (await fetch('recibidos/' + encodeURIComponent(n))).arrayBuffer()], n)); G.JAT.recibido(n); } await subir(l); } finally { vigila.r = 0; } }
