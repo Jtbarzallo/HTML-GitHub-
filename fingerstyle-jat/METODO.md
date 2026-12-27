@@ -8,9 +8,10 @@ Aprobado por Jorge el 26 dic 2026 con «No te vayas nunca» (versiones 7 y 8). M
 5. **Las frases que contestan a la voz** (requinto, saxo, violín) se tocan cuando la voz calla.
 6. **Sonido:** grabaciones reales de guitarra. Acero para baladas pop; para rumba flamenca se prueba primero nailon.
 7. **Tocable:** mano izquierda de 4 trastes como máximo.
-8. **Comprobar:** parecido de acordes con la original, melodía por encima del resto, y no cambiar lo que Jorge ya aprobó.
-9. **Entregar:** MP3, tablatura, Guitar Pro, MIDI y MusicXML, con número de versión.
+8. **Confirmar el pulso antes de transcribir.** En rumba los golpes van 3 + 3 + 2 y el detector puede engañarse.
+9. **Comprobar:** parecido de acordes con la original, melodía por encima del resto, y no cambiar lo que Jorge ya aprobó.
+10. **Entregar:** MP3, tablatura, Guitar Pro, MIDI y MusicXML, con número de versión.
 
 Herramientas: `pruebas/solista.mjs` (arreglo), `pruebas/acero.py` (sonido), `pruebas/a_gp.py` (Guitar Pro). Hoy el plan de cada canción lo prepara Claude; falta que la app lo haga sola.
 
-**Siguiente:** baladas de Gipsy Kings, que queden parecidas a la original (falta que Jorge mande el archivo).
+**Hechas:** «No te vayas nunca» (versión 8) y «Un Amor» de Gipsy Kings (versión 1, espera la opinión de Jorge).

@@ -2,6 +2,12 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 26 dic 2026 (noche 10) — Segunda canción: «Un Amor», de Gipsy Kings (versión 1)
+**Punto de partida:** solo el audio, sin MIDI. Se siguió METODO.md.
+**Error encontrado:** el detector de ritmo marcó 121 por minuto; la canción va a 92. Se enganchó a los golpes de tres del 3 + 3 + 2 de la rumba. Se corrigió a mano y se volvió a transcribir; `escuchar.js` ahora acepta un pulso ya corregido (`P.compas`).
+**Hecho:** voz nota por nota, rueda de acordes, punteos que contestan a la voz, rasgueo sacado de la grabación (golpe, silencio, golpe, apagado, golpe, acento) y guitarra de nailon. En La menor: tres semitonos arriba del disco.
+**Comprobado:** parecido de notas con la original 0,82 (al azar daría 0,68); dibujo del rasgueo 0,74; melodía por encima del resto; ningún estirón mayor de 4 trastes; «No te vayas nunca» no cambió.
+
 ## 26 dic 2026 (noche 9) — Versión 8: el rasgueo también bajo la voz
 **Lo que dijo Jorge:** la introducción de la versión 7 está excelente, así suena la guitarra en la canción; ese ritmo se repite en muchas partes y quiere ponerlo donde aparece.
 **Encontrado:** en el original el rasgueo suena en casi toda la canción; solo para en los compases 43 a 45, 95, 110 y en el final.

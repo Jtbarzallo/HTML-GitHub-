@@ -84,10 +84,10 @@ async function cuadros(s, ort, a) {
 }
 export async function oir(P, s, ort, decir = () => { }) {
   decir(0, 'Buscando el ritmo'); const n = P.voz.length, mez = new Float32Array(n), arm = new Float32Array(n), niv = {}; let mx = 0;
-  for (const k in P) { let e = 0; for (const v of P[k]) e += v * v; niv[k] = Math.sqrt(e / n); }
+  for (const k in P) { if (k === "compas") continue; let e = 0; for (const v of P[k]) e += v * v; niv[k] = Math.sqrt(e / n); }
   for (let i = 0; i < n; i++) { arm[i] = P.bajo[i] + P.piano[i] + 1.6 * P.guitarra[i] + .7 * P.otros[i]; mez[i] = P.bateria[i] + arm[i]; mx = Math.max(mx, Math.abs(arm[i])); }
   if (mx > 1e-3) for (let i = 0; i < n; i++) arm[i] *= .7 / mx;
-  const b = pulso(mez), H = {}; let q = 0; for (const l of ['voz', 'bajo', 'guitarra', 'piano', 'otros']) { decir(.1 + .14 * q++, 'Escuchando las notas: ' + l); H[l] = await cuadros(s, ort, P[l]); }
+  const b = P.compas || pulso(mez), H = {}; let q = 0; for (const l of ['voz', 'bajo', 'guitarra', 'piano', 'otros']) { decir(.1 + .14 * q++, 'Escuchando las notas: ' + l); H[l] = await cuadros(s, ort, P[l]); }
   decir(.8, 'Escuchando los acordes'); H.arm = await cuadros(s, ort, arm); decir(.97, 'Armando la guitarra'); return armar(H, P, b, niv);
 }
 
