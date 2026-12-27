@@ -2,6 +2,15 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 27 dic 2026 — Aplicación de Android y avance que no se pierde
+**Lo que dijo Jorge:** una canción puesta en la madrugada no terminó ni se guardó; tarda demasiado (la pantalla decía 52 minutos); en el navegador es lento, difícil de manejar y la imagen no es adecuada; pidió la aplicación para celular.
+**Causa:** el navegador separaba con un solo núcleo y guardaba solo al final; si la página se cerraba, se perdía todo. El marco del navegador agrandaba y cortaba la pantalla.
+**Aplicación (`android/`):** usa las mismas pantallas de esta carpeta (se copian al armar, no hay dos versiones). `Taller.kt` separa y escucha con el motor de Android, hasta 4 núcleos, con la pantalla apagada; cada pedazo queda guardado y hay fila para varias canciones. Descansa si el celular se calienta. Al terminar deja sola una copia en Descargas/Fingerstyle JAT. Recibe canciones con «Compartir». Se actualiza desde GitHub.
+**Web:** también guarda cada pedazo y sigue donde quedó (`js/separar.js`); usa 2 o 3 obreros a la vez.
+**Medido:** por pedazo, en la misma computadora: web 17 s, motor nativo 5,9 s con un núcleo y 3,3 s con dos. En el Android simulado, 5 a 14 s por pedazo. Falta medir en el Redmi Note 11.
+**Comprobado:** las 539 notas de la canción de prueba son idénticas en web y en la aplicación. En Android simulado: matarla a medias, apagar la pantalla, pausar, desinstalar y recuperar con la copia, compartir, acostar la pantalla (`pruebas/probar_app.py`). En la web: cerrar a medias y seguir (`pruebas/a_medias.py`).
+**Error encontrado:** en un Android sin actualizar no salían los avisos y se cortaba la subida; corregido.
+
 ## 27 dic 2026 — La app hace sola lo que antes se hacía a mano
 **Pedido de Jorge:** «ya con esto continúa ya con el final de la aplicación», con Hotel California, Dancing Queen, Fragile e If You Leave Me Now como prueba; y que deje de sonar a sintetizador.
 - **Sonido:** guitarra de acero real (198 grabaciones, cuerda por cuerda, tres fuerzas), también de nailon; barrido del rasgueo, tomas alternadas y sala con resonancia (`pruebas/hacer_bancos.py`). Se elige en «Sonido». Medida de timbre contra una guitarra real (menos es más parecido; entre guitarras reales da de 5 a 18): 6,5 a 15.

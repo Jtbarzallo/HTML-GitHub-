@@ -20,7 +20,9 @@ Revisar esta lista antes de cada cambio.
 - [ ] Unir dos guitarras de una partitura (idea de Jorge en Tablaturas JAT)
 - [ ] Mostrar la figura del acorde completo en la guitarra durante el rasgueo (propuesta)
 - [ ] Versión fácil de un pasaje difícil (propuesta)
-- [ ] Convertir en app Android (propuesta)
+- [x] 2026-12-27: Convertir en app Android (pedido de Jorge), con avance guardado por pedazos, fila de canciones y copia automática
+- [ ] Medir en el Redmi Note 11 cuánto tarda una canción completa y si calienta
+- [ ] Publicar también en el artefacto de Claude el avance guardado por pedazos
 - [ ] Agregarla a «Mis Programas JAT»
 
 ## Pedido por Jorge (26 dic 2026, noche)
