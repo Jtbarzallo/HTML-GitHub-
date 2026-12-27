@@ -2,6 +2,13 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 26 dic 2026 (noche 7) — Versión 6: una sola guitarra, de cuerdas de acero
+**Pedido de Jorge:** introducción con menos notas y largas; todo en una guitarra (pulgar e i-m-a); golpes, rasgueos y X escritos; armónicos; mano humana; fuerzas por oficio; nada de sonido de sintetizador.
+**Hecho:** `pruebas/solista.mjs` (arreglo, MIDI de una pista, MusicXML, tablatura), `pruebas/acero.py` (graba con Shinyguitar acústica, CC0: 240 tomas reales, 4 fuerzas y 4 tomas por nota) y `pruebas/a_gp.py` (Guitar Pro con X, armónicos, ligados y vibratos). Los armónicos salen de la toma real de la cuerda, dejando solo los parciales pares.
+**Error encontrado:** al pasar de MusicXML a Guitar Pro se perdían X, armónicos y ligados (también los ligados de la versión 5). Ahora se escriben directo y se cuentan al volver a abrir.
+**Comprobado:** 1000 notas; introducción de 13 a 5 notas por compás; ningún estirón mayor de 4 trastes, ningún dedo repetido; adelantos y atrasos de -15 a +42 ms.
+**Pendiente:** es prueba de esta canción; no está en la app.
+
 ## 26 dic 2026 (noche 6) — Prueba de estilo limpio (versión 5)
 **Pedido de Jorge:** dejar el enfoque de la versión 4; melodía nítida al frente, bajos alternados simples, huecos antes de cada frase, dinámica por secciones, rasgueos y golpes solo en los picos. Entregar MIDI de tres pistas, MusicXML y tablatura.
 **Hecho:** `pruebas/limpio.mjs` (arreglo y archivos, con un plan por canción) y `pruebas/limpio.py` (graba con guitarras reales y saca el Guitar Pro). Se escribe en Mi menor: la voz queda en los trastes 0 a 8. Cejilla 5 para el tono del disco. En `sonido.js`, vibrato estrecho solo si la nota trae `vb`.

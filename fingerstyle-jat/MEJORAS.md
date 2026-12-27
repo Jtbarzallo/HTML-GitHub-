@@ -29,3 +29,4 @@ Revisar esta lista antes de cada cambio.
 - [ ] Probar también canciones instrumentales de guitarra sola (golpes tal como los toca el guitarrista).
 - Regla fija: todo muy realista, copiando los sonidos más parecidos a una guitarra de verdad. Economizar tokens.
 - [ ] Estilo «limpio» (versión 5): si a Jorge le gusta, ponerlo en la app para todas las canciones, con las secciones detectadas solas, y botón para guardar MIDI, MusicXML y Guitar Pro. El estilo «orquesta» quedaría como opción aparte.
+- [ ] Guitarra de acero (Shinyguitar acústica) dentro de la app, si a Jorge le gusta más que la de nailon.
