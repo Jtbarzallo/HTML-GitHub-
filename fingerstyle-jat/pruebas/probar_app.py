@@ -36,11 +36,13 @@ def espera(f,s):
     return False
 def abre():sh(f'am start -W -n {P}/.MainActivity');time.sleep(2);conecta()
 trab=lambda:json.loads(js('JAT.trabajos()'));info=lambda:json.loads(sh('su 0 sh -c "cat /data/data/%s/no_backup/trabajos/*/info.json"'%P) or '{}')
+def motivos(): # por qué se cerró la app cada vez, según Android
+    x=sh('dumpsys activity exit-info '+P);r=re.findall(r'reason=(\d+ \([^)]*\)).*?subreason=(\d+ \([^)]*\))',x,re.S);print('cierres:',r);L.write('cierres: %s\n'%r);open('capturas/cierres.txt','a').write(x);ok(not any(re.match(r'(4|5|6|3) ',a) for a,_ in r),'ningún cierre por error, falta de respuesta o memoria')
 def todo():
-    adb('root');time.sleep(3);adb('wait-for-device');print(adb('install','-r','-g','prueba.apk',t=300));adb('logcat','-c');abre();foto('1-inicio')
+    adb('root');time.sleep(3);adb('wait-for-device');sh('pm disable-user --user 0 com.android.vending');print(adb('install','-r','-g','prueba.apk',t=300));adb('logcat','-c');abre();foto('1-inicio')
     ok(js('document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight'),'la pantalla cabe completa: %s'%js('[innerWidth,innerHeight,devicePixelRatio].join()'))
     ok(js("[...document.querySelectorAll('header button,section button,nav button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})"),'ningún botón queda cortado')
-    js("document.getElementById('bTocar').click()");time.sleep(9);a=js('FSJ.motor.ahora()');ok(js('FSJ.motor.on') and a>0,f'suena la canción de muestra ({a})');foto('2-tocando');js("document.getElementById('bTocar').click()")
+    js("document.getElementById('bTocar').click()");time.sleep(9);a=js('FSJ.motor.ahora()');ok(js('FSJ.motor.on') and a>0,f'suena la canción de muestra ({a})');foto('2-tocando');js("document.getElementById('bAtras').click()");time.sleep(45);ok(bool(sh('pidof '+P).strip()),'sigue abierta después de tocar un minuto');js("document.getElementById('bTocar').click()")
     js("document.getElementById('bCanciones').click()");time.sleep(1);foto('3-canciones');sh('input keyevent 4');time.sleep(1);ok(not js("document.getElementById('hojaInf').open"),'el botón Atrás cierra la hoja')
     b=base64.b64encode(open('/tmp/Prueba_jat.mp3','rb').read()).decode();js(f"(async()=>{{const f=new File([Uint8Array.from(atob('{b}'),c=>c.charCodeAt(0))],'Prueba_jat.mp3');await FSJ.subir([f])}})()");time.sleep(2);foto('4-fila');ok(len(trab())==1,'la canción entra en la fila')
     ok(espera(lambda:info().get('hechas',0)>=2,900),'separa dos pedazos');foto('5-avance');print(trab());h=info()['hechas'];sh('am force-stop '+P);time.sleep(2);ok(info()['hechas']>=h,'al matar la app no se pierde lo hecho');abre();time.sleep(3)
@@ -54,7 +56,7 @@ def todo():
     js("document.getElementById('bTocar').click()");time.sleep(6);ok(js('FSJ.motor.on'),'suena la canción nueva');foto('7-suena');js("document.getElementById('bTocar').click()")
     ok(espera(lambda:'Cancion lista Prueba jat.json' in sh('ls "/sdcard/Download/Fingerstyle JAT/"'),20),'deja sola la copia en Descargas');adb('pull','/sdcard/Download/Fingerstyle JAT/Cancion lista Prueba jat.json','capturas/copia.json')
     sh('am force-stop '+P);abre();time.sleep(2);ok(js('FSJ.S.c.titulo')=='Prueba jat','al cerrar y abrir sigue guardada')
-    adb('uninstall',P);ok('Cancion lista' in sh('ls "/sdcard/Download/Fingerstyle JAT/"'),'la copia sobrevive a desinstalar');adb('install','-g','prueba.apk',t=300);abre()
+    motivos();adb('uninstall',P);ok('Cancion lista' in sh('ls "/sdcard/Download/Fingerstyle JAT/"'),'la copia sobrevive a desinstalar');adb('install','-g','prueba.apk',t=300);abre()
     d=json.dumps(open('capturas/copia.json').read());n=js(f"FSJ.subir([new File([{d}],'Cancion lista.json')]).then(()=>FSJ.S.c.titulo)");ok(n=='Prueba jat','y con ella vuelve la canción')
     # compartir desde otra aplicación
     sh('mkdir -p /sdcard/Music');adb('push','/tmp/Prueba_jat.mp3','/sdcard/Music/Compartida.mp3');sh('content call --uri content://media --method scan_volume --arg external_primary');time.sleep(5);i=re.search(r'_id=(\d+)',sh("content query --uri content://media/external/audio/media --projection _id"))
@@ -62,6 +64,6 @@ def todo():
     # acostado
     sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1');time.sleep(4);foto('8-acostado');ok(js('document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight'),'acostado también cabe');sh('settings put system user_rotation 0')
 try:todo()
-except Exception:ok(False,'se cortó: '+traceback.format_exc()[-700:]);foto('falla')
-g=adb('logcat','-d').decode('utf8','replace').splitlines();open('capturas/log.txt','w').write('\n'.join([l for l in g if re.search('FSJAT|AndroidRuntime|chromium: \\[|ForegroundService',l) and 'StrictMode' not in l][-250:]))
+except Exception:ok(False,'se cortó: '+traceback.format_exc()[-700:]);foto('falla');motivos()
+g=adb('logcat','-d').decode('utf8','replace').splitlines();open('capturas/log.txt','w').write('\n'.join([l for l in g if re.search('FSJAT|AndroidRuntime|jat.fingerstyle.*(died|kill)|Killing|Force stopping|F DEBUG|F libc|chromium: \\[|ForegroundService',l) and 'StrictMode' not in l][-250:]))
 ok(not any('FATAL EXCEPTION' in l for l in g if 'AndroidRuntime' in l),'sin caídas');L.write(f'\nfallas: {mal}\n');L.close();sys.exit(mal>0)
