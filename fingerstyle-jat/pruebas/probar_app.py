@@ -45,7 +45,7 @@ def todo():
     b=base64.b64encode(open('/tmp/Prueba_jat.mp3','rb').read()).decode();js(f"(async()=>{{const f=new File([Uint8Array.from(atob('{b}'),c=>c.charCodeAt(0))],'Prueba_jat.mp3');await FSJ.subir([f])}})()");time.sleep(2);foto('4-fila');ok(len(trab())==1,'la canción entra en la fila')
     ok(espera(lambda:info().get('hechas',0)>=2,900),'separa dos pedazos');foto('5-avance');print(trab());h=info()['hechas'];sh('am force-stop '+P);time.sleep(2);ok(info()['hechas']>=h,'al matar la app no se pierde lo hecho');abre();time.sleep(3)
     ok(info()['hechas']>=h and trab()[0]['estado']=='va',f"al abrir sigue sola desde {info()['hechas']} de {info().get('total')}")
-    js("JAT.pausar(true)");ok(espera(lambda:trab()[0]['estado']=='pausa' and 'ServiceRecord' not in sh('dumpsys activity services '+P),200),'pausar');js("JAT.pausar(false)");h=info()['hechas']
+    js("JAT.pausar(true)");ok(espera(lambda:trab()[0]['estado']=='pausa' and '.Taller' not in sh('dumpsys activity services '+P),200),'pausar apaga el trabajo');x=info()['hechas'];time.sleep(20);ok(info()['hechas']==x,'en pausa no avanza');js("JAT.pausar(false)");h=info()['hechas']
     sh('input keyevent 26');time.sleep(3);ok('Asleep' in sh('dumpsys power | grep mWakefulness=') or 'Dozing' in sh('dumpsys power | grep mWakefulness='),'pantalla apagada')
     ok(espera(lambda:info().get('hechas',0)>h or info().get('estado')=='oida',400),'avanza con la pantalla apagada')
     ok(espera(lambda:'OIDA' in adb('logcat','-d','-s','FSJAT').decode('utf8','replace'),1500),'termina de separar y escuchar con la pantalla apagada')
@@ -58,7 +58,7 @@ def todo():
     d=json.dumps(open('capturas/copia.json').read());n=js(f"FSJ.subir([new File([{d}],'Cancion lista.json')]).then(()=>FSJ.S.c.titulo)");ok(n=='Prueba jat','y con ella vuelve la canción')
     # compartir desde otra aplicación
     sh('mkdir -p /sdcard/Music');adb('push','/tmp/Prueba_jat.mp3','/sdcard/Music/Compartida.mp3');sh('content call --uri content://media --method scan_volume --arg external_primary');time.sleep(5);i=re.search(r'_id=(\d+)',sh("content query --uri content://media/external/audio/media --projection _id"))
-    if i:sh(f"am start -a android.intent.action.SEND -t audio/mpeg --grant-read-uri-permission --eu android.intent.extra.STREAM content://media/external/audio/media/{i[1]} -n {P}/.MainActivity");ok(espera(lambda:any('Compartida' in j['nombre'] for j in trab()),40),'recibe una canción compartida');js("JAT.quitar(JSON.parse(JAT.trabajos())[0].id)");time.sleep(1);ok(not trab(),'se puede quitar de la fila')
+    if i:sh(f"am start -a android.intent.action.SEND -d content://media/external/audio/media/{i[1]} -t audio/mpeg --grant-read-uri-permission --eu android.intent.extra.STREAM content://media/external/audio/media/{i[1]} -n {P}/.MainActivity");ok(espera(lambda:any('Compartida' in j['nombre'] for j in trab()),40),'recibe una canción compartida');js("JAT.quitar(JSON.parse(JAT.trabajos())[0].id)");time.sleep(1);ok(not trab(),'se puede quitar de la fila')
     # acostado
     sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1');time.sleep(4);foto('8-acostado');ok(js('document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight'),'acostado también cabe');sh('settings put system user_rotation 0')
 try:todo()
