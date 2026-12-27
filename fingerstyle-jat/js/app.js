@@ -4,6 +4,7 @@ import { preparar, enEspanol, figura, nota, DEDOS, PC } from './analizar.js';
 import { Motor, cargarSonidos, guitarraDe, salida } from './sonido.js';
 import * as D from './dibujo.js';
 import * as G from './guardar.js';
+import * as Sep from './separar.js';
 import { DEMOS } from './demos.js';
 import { version, banda } from './version.js';
 import { aMidi, aXml, aGp } from './exportar.js';
@@ -48,38 +49,66 @@ async function subir(fs) {
     if (f.size > 4e7) { avisar(`«${f.name}» pesa demasiado para ser una tablatura`); continue; }
     if (/\.json$/i.test(f.name)) { try { const { n, u } = await G.restaurar(await f.text()), z = (await G.lista()).find(c => c.id === u); if (z) await abrirBytes(z.bytes, z.nombre, z.id, z.c); $('hojaInf').close(); avisar(n > 1 ? `Recuperadas ${n} canciones` : 'Lista para tocar'); } catch { avisar('Ese archivo no es una canción de Fingerstyle JAT', 7000); } continue; }
     avisar('Abriendo ' + f.name + '…', 20000);
-    try { await abrirBytes(new Uint8Array(await f.arrayBuffer()), f.name); bien++; } catch (e) { if (e.audio) { grabacion(f); return; } avisar(e.message, 8000); }
+    try { await abrirBytes(new Uint8Array(await f.arrayBuffer()), f.name); bien++; } catch (e) { if (e.audio) { await grabacion(f); if (G.JAT) continue; return; } avisar(e.message, 8000); }
   }
   if (bien) { $('hojaInf').close(); const q = S.r.quitadas, a = S.op[S.cual]; avisar(a.p.arreglo ? 'Lista. Armé la versión para guitarra con toda la canción' : q ? `Lista. Acomodé la música a la guitarra (${q} notas que una mano no alcanza quedaron fuera)` : 'Lista para tocar'); }
 }
 
 // —— Grabaciones: separar, escuchar y armar la versión de guitarra ——
-let obrero, audioF; const MOVIL = /android|iphone|ipad|mobile/i.test(navigator.userAgent);
-function grabacion(f) {
+let audioF; const MOVIL = /android|iphone|ipad|mobile/i.test(navigator.userAgent), sinExt = t => t.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(), pct = j => Math.round(100 * (j.hechas || 0) / (j.total || 1));
+async function grabacion(f) {
+  if (G.JAT) { G.mandar(await f.arrayBuffer()); G.JAT.separar('m' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), f.name); await vigila(); verFila(); return avisar('En la fila. Puedes apagar la pantalla o usar otras aplicaciones', 7000); }
   audioF = f; $('aviso').hidePopover();
   mostrar('Pasar una grabación a guitarra', `<p>La aplicación separa la voz, el bajo, la batería, la guitarra, el piano y los demás instrumentos, escucha qué toca cada uno y arma una versión para una sola guitarra. Se hace una sola vez por canción.</p>
-  ${MOVIL ? '<p><b>Es un trabajo pesado y calienta el celular.</b> Mejor hazlo en una computadora: abre allá esta misma aplicación, sube la canción y al terminar toca «Pasar al celular».</p>' : '<p>Tarda varios minutos. Deja esta pestaña abierta.</p>'}
+  ${MOVIL ? '<p><b>En el celular es lento y calienta.</b> En una computadora es mucho más rápido: abre allá esta misma aplicación, sube la canción y al terminar toca «Pasar al celular».</p>' : '<p>Tarda varios minutos. Deja esta pestaña abierta.</p>'}
+  <p>El avance se guarda solo. Si se cierra a medio camino, al volver a abrir sigues donde quedó.</p>
   <button class="gr ${MOVIL ? '' : 'lleno'}" data-a="separar">${MOVIL ? 'Hacerlo aquí de todos modos' : 'Empezar'}</button>`);
 }
-async function separar() {
-  const f = audioF, bytes = new Uint8Array(await f.arrayBuffer()); mostrar('Pasando a guitarra', `<p id="oQue">Leyendo la canción</p><progress id="oBar" max="1" value="0"></progress><button class="gr" data-a="alto">Cancelar</button>`); $('hojaInf').oncancel = e => obrero && e.preventDefault();
-  let a; try { a = await new OfflineAudioContext(2, 44100, 44100).decodeAudioData(bytes.slice().buffer); } catch { $('hojaInf').close(); return avisar('No pude leer el sonido de ese archivo', 7000); }
-  if (a.duration > 900) { $('hojaInf').close(); return avisar('Es muy larga: máximo 15 minutos', 7000); } if (a.duration < 8) { $('hojaInf').close(); return avisar('Es muy corta: necesito al menos 8 segundos', 7000); }
-  const L = a.getChannelData(0).slice(), R = (a.numberOfChannels > 1 ? a.getChannelData(1) : a.getChannelData(0)).slice(); a = null; despierta(1);
-  obrero = new Worker(new URL('obrero.js', import.meta.url), { type: 'module' }); const fin = t => { obrero?.terminate(); obrero = null; despierta(0); $('hojaInf').close(); if (t) avisar(t, 9000); };
-  obrero.onerror = () => fin('No se pudo separar la canción en este equipo'); obrero.postMessage({ L, R, prueba: window.PRUEBA }, [L.buffer, R.buffer]);
-  obrero.onmessage = async ({ data: d }) => { if (d.P) { window.PISTAS = d.P; return; } if (d.e) return fin(d.e); if (d.c) { const c = d.c; c.titulo = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(); if (!c.oido.solo && !version(c)) return fin('No encontré una melodía o acordes claros en esa grabación'); const id = 'c' + Date.now(); await G.guardar({ id, nombre: f.name, titulo: c.titulo, fecha: Date.now(), bytes, c }); poner(c, id, bytes); return fin(c.oido.solo ? 'Lista. Era una guitarra sola: copié lo que toca, nota por nota' : 'Lista. Esta es la versión para una guitarra'); } if ($('oBar')) { $('oBar').value = d.p; $('oQue').textContent = d.t; } };
+const verAvance = () => mostrar('Pasando a guitarra', `<p id="oQue">${esc(Sep.activo?.t || 'Leyendo la canción')}</p><progress id="oBar" max="1" value="${Sep.activo?.p || 0}"></progress><p>El avance se va guardando. Puedes cerrar esta hoja: el trabajo continúa mientras la página siga abierta.</p><button class="gr" data-a="alto">Dejarlo para después</button>`);
+// un sonido que no se oye, para que el celular no duerma la página con la pantalla apagada
+let vela; const velar = on => { try { if (!on) { vela?.pause(); vela = null; return; } const n = 80000, b = new DataView(new ArrayBuffer(44 + n * 2)), t = (o, x) => [...x].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0))); t(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 16000, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); t(36, 'data'); b.setUint32(40, n * 2, true); for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.round(22 * Math.sin(i * Math.PI * 60 / 8000)), true); vela = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); vela.loop = true; vela.play().catch(() => { }); } catch { } };
+async function separar(j) {
+  if (Sep.activo) { verAvance(); return avisar('Ya hay una canción en proceso. Espera a que termine', 7000); }
+  velar(1); verAvance(); const mal = t => { velar(0); despierta(0); $('hojaInf').close(); avisar(t, 9000); };
+  if (!j) j = { id: 'm' + Date.now(), nombre: audioF.name, bytes: new Uint8Array(await audioF.arrayBuffer()), fecha: Date.now() };
+  let a; try { a = await new OfflineAudioContext(2, 44100, 44100).decodeAudioData(j.bytes.slice().buffer); } catch { return mal('No pude leer el sonido de ese archivo'); }
+  if (a.duration > 900) return mal('Es muy larga: máximo 15 minutos'); if (a.duration < 8) return mal('Es muy corta: necesito al menos 8 segundos');
+  const L = a.getChannelData(0), R = a.numberOfChannels > 1 ? a.getChannelData(1) : L; despierta(1); navigator.storage?.persist?.().catch(() => { });
+  let c; try { c = await Sep.separar(j, L, R, MOVIL, (p, t) => { if ($('oBar')) { $('oBar').value = p; $('oQue').textContent = t; } }); } catch (e) { return mal(e.message); }
+  if (!c) { j.desde = -1; await G.trabajo(j); return mal('Quedó guardada a medias. Para seguir: «Canciones» y tócala'); }
+  c.titulo = sinExt(j.nombre); if (!c.oido.solo && !version(c)) { await G.quitarMedia(j.id); return mal('No encontré una melodía o acordes claros en esa grabación'); }
+  const id = 'c' + Date.now(), ok = await G.guardar({ id, nombre: j.nombre, titulo: c.titulo, fecha: Date.now(), bytes: j.bytes, c }); if (ok) await G.quitarMedia(j.id); velar(0); despierta(0); poner(c, id, j.bytes);
+  mostrar('Canción lista', `<p><b>${esc(c.titulo)}</b></p><p>${c.oido.solo ? 'Era una guitarra sola: copié lo que toca, nota por nota.' : 'Esta es la versión para una guitarra.'} ${ok ? 'Ya quedó guardada en «Canciones».' : '<b>Este navegador no me dejó guardarla: guarda la copia antes de cerrar.</b>'}</p><button class="gr lleno" data-a="copia">Guardar una copia en Descargas</button><p>La copia sirve para recuperarla si se borran los datos del navegador, y para abrirla en otro equipo sin volver a esperar.</p>`);
 }
+
+// —— En la aplicación de Android el celular separa por su cuenta: aquí se ve la fila y se arma lo que ya está ——
+const fallo = new Map(); let armando = 0, tr = []; const EST = { va: j => j.t, espera: () => 'En la fila, espera su turno', pausa: j => `Pausada en ${Math.round(j.p * 100)}%`, oida: j => fallo.get(j.id) || 'Armando la guitarra…', error: j => j.error };
+const filas = () => tr.map(j => `<div class="fila"><div class="n">${esc(sinExt(j.nombre))}<small>${esc(EST[j.estado](j))}</small>${j.estado === 'va' ? `<progress max="1" value="${j.p}"></progress>` : ''}</div><button class="red" data-a="borrarFila" data-i="${esc(j.id)}" aria-label="Quitar ${esc(sinExt(j.nombre))}">✕</button></div>`).join('') + (tr.some(j => /pausa|error/.test(j.estado)) ? '<button class="gr lleno" data-a="seguirFila">Seguir</button>' : tr.some(j => /va|espera/.test(j.estado)) ? '<button class="gr" data-a="pausarFila">Pausar</button>' : '');
+const verFila = () => { mostrar('Pasando a guitarra', `<div id="fila">${filas()}</div><p>El celular trabaja aunque apagues la pantalla. El avance se guarda solo: si se corta, sigue donde quedó.</p><button class="gr" data-a="subir">Agregar otra canción</button>`); };
+async function vigila() {
+  if (!G.JAT) return; tr = JSON.parse(G.JAT.trabajos()); const d = $('fila'); if (d && !d.querySelector('[data-si]')) d.innerHTML = filas() || '<p>No hay canciones en la fila.</p>';
+  const rs = JSON.parse(G.JAT.recibidos()); if (rs.length && !vigila.r) { vigila.r = 1; try { const l = []; for (const n of rs) { l.push(new File([await (await fetch('recibidos/' + encodeURIComponent(n))).arrayBuffer()], n)); G.JAT.recibido(n); } await subir(l); } finally { vigila.r = 0; } }
+  const j = tr.find(j => j.estado === 'oida' && !fallo.has(j.id)); if (!j || armando) return; armando = 1;
+  try {
+    const c = await new Promise((ok, mal) => { const w = new Worker(new URL('obrero-app.js', import.meta.url), { type: 'module' }); w.onerror = e => mal(Error(e.message)); w.onmessage = ({ data: d }) => { w.terminate(); d.c ? ok(d.c) : mal(Error(d.e)); }; w.postMessage({ id: j.id, solo: j.solo }); });
+    c.titulo = sinExt(j.nombre); if (!c.oido.solo && !version(c)) { G.JAT.quitar(j.id); throw Error('No encontré una melodía o acordes claros en esa grabación'); }
+    const bytes = new Uint8Array(await (await fetch(`pistas/${j.id}/cancion`)).arrayBuffer()), id = 'c' + Date.now(); if (!await G.guardar({ id, nombre: j.nombre, titulo: c.titulo, fecha: Date.now(), bytes, c })) throw Error('No hay espacio para guardar la canción');
+    G.JAT.quitar(j.id); if (!motor.on) poner(c, id, bytes); if ($('fila')) $('hojaInf').close(); avisar(`«${c.titulo}» está lista${motor.on ? ': la encuentras en Canciones' : ''}. Copia guardada en Descargas`, 9000);
+  } catch (e) { fallo.set(j.id, e.message + '. Al volver a abrir la aplicación lo intento otra vez'); avisar(`«${sinExt(j.nombre)}»: ${e.message}`, 12000); } finally { armando = 0; vigila(); }
+}
+if (G.JAT) { setInterval(() => vigila().catch(e => console.error(e)), 1500); window.JATatras = () => { const d = $('hojaInf'); if (d.open) { d.close(); return true; } return false; }; }
 
 // —— Hojas de información ——
 function mostrar(t, html) { $('hTit').textContent = t; $('hCuerpo').innerHTML = html; const d = $('hojaInf'); if (!d.open) d.showModal(); d.scrollTop = 0; }
 const FIRMA = `<div class="firma"><svg viewBox="0 0 150 22"><path d="M4 9q12-9 24 0t24 0 24 0 24 0 24 0 22 0M16 17q12-7 24 0t24 0 24 0 24 0 22 0"/></svg><b><i>Jan</i>Oceans</b><br>JAT – Jorge Andrés Toledo<br>Cuenca, Ecuador · diciembre de 2026</div>`;
 async function verCanciones() {
-  const l = await G.lista(), pend = l.some(c => c.fecha > (G.pref('respaldo') || 0));
-  mostrar('Canciones', `<div class="zona"><button class="gr lleno" data-a="subir">Subir una canción</button><p>Tablaturas (Guitar Pro, MIDI, MusicXML) o grabaciones (MP3). En computadora también puedes arrastrarlos a la pantalla.</p></div>
+  const l = await G.lista(), med = await G.medias(), pend = l.some(c => c.fecha > (G.pref('respaldo') || 0));
+  mostrar('Canciones', `<div class="zona"><button class="gr lleno" data-a="subir">Subir una canción</button><p>Tablaturas (Guitar Pro, MIDI, MusicXML) o grabaciones (MP3).${G.JAT ? ' También puedes tocar «Compartir» en otra aplicación y elegir Fingerstyle JAT.' : ' En computadora también puedes arrastrarlos a la pantalla.'}</p></div>
+  ${tr.length ? `<h3>Pasando a guitarra</h3><div id="fila">${filas()}</div>` : ''}
+  ${med.length ? '<h3>A medias</h3>' + med.map(j => { const va = Sep.activo?.id === j.id; return `<div class="fila"><button class="n" data-a="seguir" data-i="${esc(j.id)}">${esc(sinExt(j.nombre))}<small>${va ? 'En proceso: toca para ver' : `Va en ${pct(j)}%: toca para seguir`}</small></button>${va ? '' : `<button class="red" data-a="borrarMedia" data-i="${esc(j.id)}" aria-label="Quitar ${esc(sinExt(j.nombre))}">✕</button>`}</div>`; }).join('') : ''}
   <h3>Para empezar</h3>${DEMOS.map(d => `<div class="fila"><button class="n" data-a="demo" data-i="${d.id}">${d.titulo}<small>${d.sub}</small></button></div>`).join('')}
   <h3>Tus canciones</h3>${l.length ? l.map(c => `<div class="fila"><button class="n" data-a="abrir" data-i="${esc(c.id)}">${esc(c.titulo)}<small>${esc(c.nombre)}</small></button><button class="red" data-a="borrar" data-i="${esc(c.id)}" aria-label="Quitar ${esc(c.titulo)}">✕</button></div>`).join('') : '<p>Las que subas se quedan guardadas aquí.</p>'}
-  <h3>Respaldo</h3><p>${l.length ? pend ? 'Tienes canciones nuevas sin respaldar. ' : 'Todo está respaldado. ' : ''}El respaldo es un archivo que se guarda en tus Descargas: si se borran los datos del navegador, con él recuperas todas tus canciones.</p>
+  <h3>Respaldo</h3><p>${l.length ? pend ? 'Tienes canciones nuevas sin respaldar. ' : 'Todo está respaldado. ' : ''}El respaldo es un archivo que se guarda en tus Descargas: ${G.JAT ? 'cada canción nueva deja sola una copia en Descargas, carpeta «Fingerstyle JAT». Si desinstalas la aplicación, con «Recuperar respaldo» eliges esos archivos y vuelven todas.' : 'si se borran los datos del navegador, con él recuperas todas tus canciones.'}</p>
   <div class="dos"><button data-a="resp" ${l.length ? '' : 'disabled'}${pend ? ' class="ambar"' : ''}>Guardar respaldo</button><button data-a="rest">Recuperar respaldo</button></div>${FIRMA}`);
 }
 const nBar = t => S.c.bars.findIndex(b => t < b.t + b.len);
@@ -123,7 +152,7 @@ function verAyuda() {
     + f(`<path d="m24 18-12 14 12 14M68 18l12 14-12 14" stroke="#f3f6f8" stroke-width="3"/><text x="46" y="37" font-size="13" text-anchor="middle" fill="#f3f6f8" stroke="none">nota</text>`, 'Avanza o retrocede una nota a la vez. Suena y te dice qué cuerda, qué traste y qué dedo.')
     + f(`<path d="M22 24h44a10 10 0 0 1 0 20H26M30 14 20 24l10 10" stroke="${C.m}" stroke-width="3"/>`, '«Repetir» toca el mismo pedazo una y otra vez para practicarlo.')
     + f(`<text x="46" y="40" font-size="22" font-weight="800" text-anchor="middle" fill="#f3f6f8" stroke="none">60%</text>`, 'Con − y + cambias la velocidad. El tono de la guitarra no cambia.')
-    + f(`<rect x="14" y="16" width="64" height="32" rx="5" stroke="#f3f6f8" stroke-width="2"/><path d="M14 26h64M14 36h64" stroke="#4b5863"/>`, 'Acuesta el celular para ver la tablatura más ancha y el mástil completo.') + FIRMA);
+    + f(`<rect x="14" y="16" width="64" height="32" rx="5" stroke="#f3f6f8" stroke-width="2"/><path d="M14 26h64M14 36h64" stroke="#4b5863"/>`, 'Acuesta el celular para ver la tablatura más ancha y el mástil completo.') + (G.JAT ? `<button class="gr" data-a="actual">Buscar actualización</button><p>Tienes la versión ${G.JAT.version()}.</p>` : '') + FIRMA);
 }
 
 async function sacar(t) {
@@ -138,7 +167,7 @@ function botones() {
   $('icoTocar').setAttribute('d', motor.on ? 'M7 4h3v16H7zM14 4h3v16h-3z' : 'M7 4v16l13-8z'); $('bTocar').setAttribute('aria-label', motor.on ? 'Pausa' : 'Tocar');
   $('vel').textContent = Math.round(motor.vel * 100) + '%'; $('bRepetir').setAttribute('aria-pressed', !!motor.bucle); $('bRepetir').textContent = motor.bucle ? 'Repitiendo' : 'Repetir'; $('bHoja').textContent = hoja ? 'Correr' : 'Ver hoja'; document.body.classList.toggle('hoja', hoja); pinta();
 }
-let wake; const despierta = async on => { try { if (on) wake = await navigator.wakeLock?.request('screen'); else { await wake?.release(); wake = null; } } catch { } };
+let wake; const despierta = async on => { if (!on && Sep.activo) return; if (G.JAT) return G.JAT.despierta(!!on); try { if (on) wake = await navigator.wakeLock?.request('screen'); else { await wake?.release(); wake = null; } } catch { } };
 async function tocar() {
   if (motor.on) { motor.parar(); despierta(0); } else { const b = S.c.bars[Math.max(0, nBar(motor.pos))], n = b.den === 8 && b.num % 3 === 0 ? b.num / 3 : b.num; try { await motor.tocar(cuenta ? Math.max(2, Math.min(8, n)) : 0); despierta(1); } catch { avisar('No se pudo cargar el sonido. Revisa el internet y vuelve a tocar el botón'); } }
   botones();
@@ -173,7 +202,7 @@ function cuadro() {
 // —— Toques ——
 $('archivo').accept = /android/i.test(navigator.userAgent) ? '' : TIPOS; // Android esconde los .gp si se le pone filtro
 $('archivo').onchange = e => { const f = [...e.target.files]; e.target.value = ''; subir(f); };
-$('archivoResp').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const { n } = await G.restaurar(await f.text()); G.pref('respaldo', Date.now()); avisar(`Recuperadas ${n} canciones`); verCanciones(); } catch (x) { avisar(x instanceof SyntaxError ? 'Ese archivo no es un respaldo de Fingerstyle JAT' : x.message); } };
+$('archivoResp').onchange = async e => { const l = [...e.target.files]; e.target.value = ''; if (!l.length) return; let n = 0, m = ''; for (const f of l) try { n += (await G.restaurar(await f.text())).n; } catch (x) { m = x instanceof SyntaxError ? 'Ese archivo no es un respaldo de Fingerstyle JAT' : x.message; } if (n) { G.pref('respaldo', Date.now()); verCanciones(); } avisar(n ? `Recuperadas ${n} canciones` : m); };
 $('bCanciones').onclick = verCanciones; $('bAyuda').onclick = verAyuda; $('bAnalisis').onclick = verAnalisis; $('bRepetir').onclick = verRepetir; $('bSonido').onclick = verSonido;
 $('bHoja').onclick = () => { hoja = !hoja; G.pref('hoja', hoja); botones(); }; $('bTocar').onclick = tocar; $('bAnt').onclick = () => paso(-1); $('bSig').onclick = () => paso(1);
 $('bAtras').onclick = () => { S.pisada = null; motor.ir(motor.bucle ? motor.bucle[0] : 0); pinta(); };
@@ -187,10 +216,15 @@ $('hCuerpo').onclick = async e => {
     if (a === 'subir') $('archivo').click(); else if (a === 'rest') $('archivoResp').click();
     else if (a === 'demo') { poner(DEMOS.find(d => d.id === i).hacer(), i); $('hojaInf').close(); }
     else if (a === 'abrir') { const c = (await G.lista()).find(c => c.id === i); await abrirBytes(c.bytes, c.nombre, i, c.c); $('hojaInf').close(); }
-    else if (a === 'separar') await separar(); else if (a === 'alto') { obrero?.terminate(); obrero = null; despierta(0); $('hojaInf').close(); }
+    else if (a === 'separar') await separar(); else if (a === 'alto') Sep.pausar();
+    else if (a === 'seguir') { if (Sep.activo?.id === i) verAvance(); else { const j = (await G.medias()).find(j => j.id === i); if (j) await separar(j); } }
+    else if (a === 'pausarFila' || a === 'seguirFila') { G.JAT.pausar(a === 'pausarFila'); await vigila(); }
+    else if (a === 'borrarFila') { if (b.dataset.si) { G.JAT.quitar(i); b.removeAttribute('data-si'); await vigila(); } else { b.dataset.si = 1; b.textContent = '¿Quitar?'; b.style.width = '92px'; setTimeout(() => b.removeAttribute('data-si'), 4000); } }
+    else if (a === 'actual') G.JAT.actualizar();
+    else if (a === 'copia') { await G.respaldar(S.id); avisar('Copia guardada en Descargas'); }
     else if (a === 'sacar') await sacar(i);
     else if (a === 'pasar') { await G.respaldar(S.id); avisar('Pásate ese archivo al celular y ábrelo con «Subir una canción»', 8000); }
-    else if (a === 'borrar') { if (b.dataset.si) { await G.borrar(i); verCanciones(); } else { b.dataset.si = 1; b.textContent = '¿Quitar?'; b.style.width = '92px'; } }
+    else if (a === 'borrar' || a === 'borrarMedia') { if (b.dataset.si) { await (a === 'borrar' ? G.borrar : G.quitarMedia)(i); verCanciones(); } else { b.dataset.si = 1; b.textContent = '¿Quitar?'; b.style.width = '92px'; } }
     else if (a === 'resp') { const n = await G.respaldar(); avisar(`Respaldo de ${n} ${n === 1 ? 'canción' : 'canciones'} listo`); verCanciones(); }
     else if (a === 'rep') await repetir(Math.max(0, nBar(Math.min(motor.ahora(), S.r.fin - 1))), +i, 0); else if (a === 'comparar') { const b = Math.max(0, nBar(Math.min(motor.ahora(), S.r.fin - 1))); motor.parar(); motor.modo = 'o'; motor.compara = true; const cu = cuenta; cuenta = false; await repetir(b, 4, 1, false); cuenta = cu; quien(); }
     else if (a === 'norep') { motor.bucle = null; motor.sube = false; if (motor.compara) { motor.parar(); motor.compara = false; motor.modo = 'g'; botones(); } if (motor.on) await motor.ir(motor.ahora()); $('hojaInf').close(); botones(); }
@@ -209,9 +243,10 @@ const irA = t => { S.pisada = null; motor.ir(t); pinta(); };
 let prof = 0; addEventListener('dragenter', e => { e.preventDefault(); prof++; $('soltar').hidden = false; }); addEventListener('dragover', e => e.preventDefault()); addEventListener('dragleave', () => { if (--prof <= 0) { prof = 0; $('soltar').hidden = true; } }); addEventListener('drop', e => { e.preventDefault(); prof = 0; $('soltar').hidden = true; if (e.dataTransfer.files.length) subir([...e.dataTransfer.files]); });
 addEventListener('keydown', e => { if ($('hojaInf').open || e.target.closest('input')) return; if (e.code === 'Space') { e.preventDefault(); tocar(); } else if (e.key === 'ArrowRight') paso(1); else if (e.key === 'ArrowLeft') paso(-1); });
 new ResizeObserver(pinta).observe(document.body); addEventListener('resize', () => { S.gk = null; pinta(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (motor.on) despierta(1); pinta(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.JAT && motor.on) tocar(); if (!document.hidden) { if (motor.on || Sep.activo) despierta(1); pinta(); } });
 
 const u = G.pref('ultima'); poner(DEMOS[0].hacer(), DEMOS[0].id); requestAnimationFrame(cuadro);
 { const d = DEMOS.find(d => d.id === u); G.pref('ultima', u); if (d) poner(d.hacer(), d.id); else if (u) G.lista().then(l => { const c = l.find(c => c.id === u); if (c) return abrirBytes(c.bytes, c.nombre, u, c.c); }).catch(() => { }); }
+G.medias().then(l => { const j = l[0]; if (j) mostrar('Tienes una canción a medias', `<p><b>${esc(sinExt(j.nombre))}</b> va en ${pct(j)}%. Lo hecho está guardado.</p><button class="gr lleno" data-a="seguir" data-i="${esc(j.id)}">Seguir donde quedó</button><p>También la encuentras en «Canciones», donde puedes quitarla.</p>`); }).catch(() => { });
 if ('serviceWorker' in navigator && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js');
-window.FSJ = { S, motor, abrirBytes, repetir, salida, cargarSonidos }; // para las pruebas
+window.FSJ = { S, motor, subir, abrirBytes, repetir, salida, cargarSonidos }; // para las pruebas

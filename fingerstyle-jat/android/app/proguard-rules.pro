@@ -1,0 +1,2 @@
+-keep class ai.onnxruntime.** { *; }
+-keepclassmembers class ec.jat.fingerstyle.** { @android.webkit.JavascriptInterface <methods>; }

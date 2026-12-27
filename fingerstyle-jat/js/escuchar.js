@@ -83,14 +83,16 @@ export async function cuadros(s, ort, a) {
   }
   return { F, O, nT };
 }
-export async function oir(P, s, ort, decir = () => { }) {
+// H0: notas que ya escuchó la aplicación de Android ({ solo, cu(nombre) })
+export async function oir(P, s, ort, decir = () => { }, H0) {
+  const cu = (k, a) => H0 ? H0.cu(k) : cuadros(s, ort, a);
   decir(0, 'Buscando el ritmo'); const n = P.voz.length, mez = new Float32Array(n), arm = new Float32Array(n), niv = {}; let mx = 0;
   for (const k in P) { if (k === "compas") continue; let e = 0; for (const v of P[k]) e += v * v; niv[k] = Math.sqrt(e / n); }
   for (let i = 0; i < n; i++) { arm[i] = P.bajo[i] + P.piano[i] + 1.6 * P.guitarra[i] + .7 * P.otros[i]; mez[i] = P.bateria[i] + arm[i]; mx = Math.max(mx, Math.abs(arm[i])); }
   if (mx > 1e-3) for (let i = 0; i < n; i++) arm[i] *= .7 / mx;
-  if (esSolo(niv)) { decir(.1, 'Es una guitarra sola: copio lo que toca'); const x = new Float32Array(n); let m = 0; for (const k in P) if (k !== 'bateria' && k !== 'compas') for (let i = 0; i < n; i++) x[i] += P[k][i]; for (const v of x) m = Math.max(m, Math.abs(v)); for (let i = 0; i < n; i++) x[i] *= .8 / (m || 1); const h = await cuadros(s, ort, x); decir(.9, 'Armando la tablatura'); return solo(P, h, niv); }
-  let b = P.compas || pulso(mez); const H = {}; let q = 0; for (const l of ['voz', 'bajo', 'guitarra', 'piano', 'otros']) { decir(.1 + .14 * q++, 'Escuchando las notas: ' + l); H[l] = await cuadros(s, ort, P[l]); }
-  decir(.8, 'Escuchando los acordes'); H.arm = await cuadros(s, ort, arm); decir(.97, 'Armando la guitarra'); if (!P.compas) b = rumba(arm, P, H, b) || b; return armar(H, P, b, niv);
+  if (H0 ? H0.solo : esSolo(niv)) { decir(.1, 'Es una guitarra sola: copio lo que toca'); const x = new Float32Array(n); let m = 0; for (const k in P) if (k !== 'bateria' && k !== 'compas') for (let i = 0; i < n; i++) x[i] += P[k][i]; for (const v of x) m = Math.max(m, Math.abs(v)); for (let i = 0; i < n; i++) x[i] *= .8 / (m || 1); const h = await cu('solo', x); decir(.9, 'Armando la tablatura'); return solo(P, h, niv); }
+  let b = P.compas || pulso(mez); const H = {}; let q = 0; for (const l of ['voz', 'bajo', 'guitarra', 'piano', 'otros']) { decir(.1 + .14 * q++, 'Escuchando las notas: ' + l); H[l] = await cu(l, P[l]); }
+  decir(.8, 'Escuchando los acordes'); H.arm = await cu('arm', arm); decir(.97, 'Armando la guitarra'); if (!P.compas) b = rumba(arm, P, H, b) || b; return armar(H, P, b, niv);
 }
 
 export function armar(H, P, b, niv) {

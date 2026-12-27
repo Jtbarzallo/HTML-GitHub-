@@ -1,0 +1,2 @@
+<resources><color name="fondo">#0C1116</color>
+<style name="Oscuro" parent="@android:style/Theme.Material.NoActionBar"><item name="android:windowBackground">@color/fondo</item><item name="android:statusBarColor">@color/fondo</item><item name="android:navigationBarColor">#151C23</item><item name="android:colorAccent">#45E3EE</item></style></resources>
