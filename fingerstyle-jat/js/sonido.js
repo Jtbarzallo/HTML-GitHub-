@@ -32,19 +32,19 @@ const cuerdaDe = m => { let s = 5; while (s && m < AFI[s]) s--; return { s, fr: 
 
 export class Motor {
   constructor() { this.vel = 1; this.voz = { b: true, m: true, a: true, r: true }; this.banda = false; this.metro = false; this.bucle = null; this.sube = false; this.modo = 'g'; this.compara = false; this.ini = 0; this.pos = 0; this.on = false; this.vivas = new Set(); this.alFin = () => {}; this.alVuelta = () => {}; }
-  poner(c, r, resto) {
-    this.parar(); this.pos = 0; this.bucle = null;
+  poner(c, r, resto, partes) { // partes: varias pistas a la vez, cada una con su propio volumen (la mesa de pistas)
+    this.parar(); this.pos = 0; this.bucle = null; this.partes = partes; this.oye = null; this.canales?.forEach(g => g.disconnect()); this.canales = null;
     let s = 0; this.mapa = c.tempos.map((x, i, a) => { if (i) s += (x.t - a[i - 1].t) / 960 * 60 / a[i - 1].bpm; return { t: x.t, s, bpm: x.bpm }; });
     this.fin = r.fin;
     // mano humana: nadie toca dos veces igual, ni clavado en el reloj
     const hum = t => { const x = Math.sin(t * 12.9898) * 43758.5453; return x - Math.floor(x) - .5; };
     this.ev = []; const c1 = r.directo; // una guitarra copiada: cada nota va con el atraso y la fuerza que le dio el guitarrista
-    for (const g of r.G) { const fu = Math.max(...g.n.map(n => n.v)); g.n.forEach((n, i) => { // rasgueo: las cuerdas salen una tras otra
-      const k = g.ras ? (g.dir > 0 ? i : g.n.length - 1 - i) : 0; this.ev.push({ t: g.t, d: n.d, n: { ...n, s: n.s, fr: Math.max(0, Math.min(19, n.m - AFI[n.s])) }, ret: c1 ? n.o || 0 : g.ras ? (n.rg ? .13 : .034 - .016 * Math.min(1, fu)) * (.9 + hum(g.t + 7) * .4) * (k / Math.max(1, g.n.length - 1)) ** .85 : g.n.length > 1 ? i * .004 : 0, pe: g.ras && !c1 ? g.dir > 0 ? .88 + .2 * k / Math.max(1, g.n.length - 1) : 1.08 - .34 * k / Math.max(1, g.n.length - 1) : 1, ras: g.ras && !c1, dir: g.dir, h: hum(g.t + n.s * 31) });
+    (partes || [r]).forEach((r, pi) => { for (const g of r.G) { const fu = Math.max(...g.n.map(n => n.v)); g.n.forEach((n, i) => { // rasgueo: las cuerdas salen una tras otra
+      const k = g.ras ? (g.dir > 0 ? i : g.n.length - 1 - i) : 0; this.ev.push({ pi, t: g.t, d: n.d, n: { ...n, s: n.s, fr: Math.max(0, Math.min(19, n.m - AFI[n.s])) }, ret: c1 ? n.o || 0 : g.ras ? (n.rg ? .13 : .034 - .016 * Math.min(1, fu)) * (.9 + hum(g.t + 7) * .4) * (k / Math.max(1, g.n.length - 1)) ** .85 : g.n.length > 1 ? i * .004 : 0, pe: g.ras && !c1 ? g.dir > 0 ? .88 + .2 * k / Math.max(1, g.n.length - 1) : 1.08 - .34 * k / Math.max(1, g.n.length - 1) : 1, ras: g.ras && !c1, dir: g.dir, h: hum(g.t + n.s * 31) });
     }); }
-    if (c1) { const sig = []; for (let i = this.ev.length; i--;) { const e = this.ev[i], s = e.n.s, z = sig[s] ?? 1e12; sig[s] = e.t; e.d = Math.min(z - e.t, Math.max(e.d + 960, 1920)); } } // la cuerda queda sonando hasta que se vuelve a tocar
+    for (const x of r.golpes) this.ev.push({ pi, t: x.t, golpe: x.k, v: x.v }); });
+    if (c1) { const sig = []; for (let i = this.ev.length; i--;) { const e = this.ev[i]; if (e.golpe) continue; const s = e.n.s, z = sig[s] ?? 1e12; sig[s] = e.t; e.d = Math.min(z - e.t, Math.max(e.d + 960, 1920)); } } // la cuerda queda sonando hasta que se vuelve a tocar
     this.directo = c1;
-    for (const x of r.golpes) this.ev.push({ t: x.t, golpe: x.k, v: x.v });
     this.ev.sort((a, b) => a.t - b.t);
     this.res = resto.flatMap(p => p.notas.map(n => ({ t: n.t, d: n.d, n, p }))).sort((a, b) => a.t - b.t);
     this.pul = c.bars.flatMap(b => { const p = b.den === 8 && b.num % 3 === 0 ? 1440 : 3840 / b.den, o = []; for (let t = 0; t < b.len - 10; t += p) o.push({ t: b.t + t, f: !t }); return o; });
@@ -58,8 +58,9 @@ export class Motor {
     const a = this.an[0]; return Math.min(this.fin, this.tick(Math.max(a.s, a.s + (q - a.c) * a.v)));
   }
   async tocar(cuenta) {
-    if (this.on || this.pidiendo) return; this.pidiendo = true;
+    if (this.on || this.pidiendo) return; this.pidiendo = true; const ev = this.ev;
     try { contexto(); await ctx.resume(); await this.lista(); } finally { this.pidiendo = false; }
+    if (ev !== this.ev) return; // se cambió de canción o se cerró la mesa mientras cargaba
     if (this.pos >= this.fin - 20) this.pos = 0;
     if (this.bucle && (this.pos < this.bucle[0] || this.pos >= this.bucle[1] - 20)) this.pos = this.bucle[0];
     let c = ctx.currentTime + .12;
@@ -84,8 +85,14 @@ export class Motor {
     }
   }
   guitarra(e, c, r = 1) {
-    if (e.golpe) return this.voz.r && this.golpe(c, e.v ?? .6, e.golpe);
-    const n = e.n; if (!this.voz[n.voz]) return; const d = e.d / 960 * 60 / this.bpm(e.t) / r, v = Math.max(.08, Math.min(1.15, n.v * (1 + e.h * (this.directo ? .04 : .12))));
+    if (this.partes) { if (this.oye && !this.oye(e.pi) || this.vivas.size > 110) return; this.dest = this.canal(e.pi); try { return this.suelta(e, c, r); } finally { this.dest = null; } }
+    if (e.golpe ? this.voz.r : this.voz[e.n.voz]) this.suelta(e, c, r);
+  }
+  canal(i) { this.canales ||= this.partes.map((_, k) => { const g = ctx.createGain(); g.gain.value = !this.oye || this.oye(k) ? 1 / Math.sqrt(Math.min(4, this.partes.length)) : 0; g.connect(gGui); return g; }); return this.canales[i]; }
+  mezcla() { this.canales?.forEach((g, k) => g.gain.setTargetAtTime(!this.oye || this.oye(k) ? 1 / Math.sqrt(Math.min(4, this.partes.length)) : 0, ctx.currentTime, .015)); } // callar una pista se oye al instante
+  suelta(e, c, r) {
+    if (e.golpe) return this.golpe(c, e.v ?? .6, e.golpe);
+    const n = e.n; const d = e.d / 960 * 60 / this.bpm(e.t) / r, v = Math.max(.08, Math.min(1.15, n.v * (1 + e.h * (this.directo ? .04 : .12))));
     if (n.x) return e.ret === 0 ? this.golpe(c, v * .7, 'apagado') : null;
     const q = { ...n, v, ras: e.ras }, g = v ** 1.5 * e.pe * (this.directo ? n.voz === 'm' ? 1.5 : 1.05 : n.voz === 'm' ? 1.55 : e.ras ? .66 : n.voz === 'b' ? 1.05 : .9) * (capa(v, q) === 1 ? 1.2 : 1);
     this.cuerda(q, Math.max(ctx.currentTime, c + (this.directo ? 0 : .005 + e.h * .009) + e.ret / r), Math.max(d, .12), g);
@@ -100,11 +107,11 @@ export class Motor {
     if (n.vb && d > 1) { const l = ctx.createOscillator(), h = ctx.createGain(); l.frequency.value = 4.7 + Math.random() * .5; h.gain.setValueAtTime(0, c + .4); h.gain.linearRampToValueAtTime(6, c + .9); l.connect(h); h.connect(o.detune); l.start(c); l.stop(c + d + .3); } // vibrato estrecho: 6 centésimas de semitono, solo en notas largas
     if (n.ho) { ini += .018; vol *= .75; } // ligado: suena sin el ataque de la uña
     if (n.pm) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; o.connect(f); sa = f; d = Math.min(d, .2); }
-    sa.connect(g); g.connect(gGui); g.gain.setValueAtTime(n.ho || n.gl ? 0 : vol, c); if (n.ho || n.gl) g.gain.linearRampToValueAtTime(vol, c + .006); g.gain.setValueAtTime(vol, c + d); g.gain.setTargetAtTime(0, c + d, n.ras ? .03 : .06); o.start(c, ini); o.stop(c + d + .35); this.guarda(o);
+    sa.connect(g); g.connect(this.dest || gGui); g.gain.setValueAtTime(n.ho || n.gl ? 0 : vol, c); if (n.ho || n.gl) g.gain.linearRampToValueAtTime(vol, c + .006); g.gain.setValueAtTime(vol, c + d); g.gain.setTargetAtTime(0, c + d, n.ras ? .03 : .06); o.start(c, ini); o.stop(c + d + .35); this.guarda(o);
   }
   guarda(o) { this.vivas.add(o); o.onended = () => this.vivas.delete(o); }
   golpe(c, v, k = 'apagado') { // grabaciones de golpes de verdad; cada vez una toma distinta
-    const l = golpes[k] || golpes.apagado; if (!l) return; this.tg = ((this.tg || 0) + 1 + (Math.random() * 2 | 0)) % l.length; const x = l[this.tg], o = ctx.createBufferSource(), g = ctx.createGain(); o.buffer = x.b; o.playbackRate.value = (k === 'caja' ? .82 : 1) * (.97 + Math.random() * .06); g.gain.value = v * ({ caja: 1.1, tapa: .8, 'mástil': .8, apagado: .85, arrastre: .5 }[k] || .7); o.connect(g); g.connect(gGui); o.start(c, x.ini); this.guarda(o);
+    const l = golpes[k] || golpes.apagado; if (!l) return; this.tg = ((this.tg || 0) + 1 + (Math.random() * 2 | 0)) % l.length; const x = l[this.tg], o = ctx.createBufferSource(), g = ctx.createGain(); o.buffer = x.b; o.playbackRate.value = (k === 'caja' ? .82 : 1) * (.97 + Math.random() * .06); g.gain.value = v * ({ caja: 1.1, tapa: .8, 'mástil': .8, apagado: .85, arrastre: .5 }[k] || .7); o.connect(g); g.connect(this.dest || gGui); o.start(c, x.ini); this.guarda(o);
   }
   clic(c, f, v) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f ? 1500 : 1000; o.connect(g); g.connect(gMet); g.gain.setValueAtTime(v, c); g.gain.exponentialRampToValueAtTime(.001, c + .06); o.start(c); o.stop(c + .07); this.guarda(o); }
   instrumento(e, c, r) {

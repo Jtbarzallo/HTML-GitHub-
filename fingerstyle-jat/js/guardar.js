@@ -32,5 +32,5 @@ export async function respaldar(solo) {
 }
 export async function restaurar(tx) {
   const j = JSON.parse(tx); if (j.app !== 'fingerstyle-jat' || !Array.isArray(j.canciones)) throw Error('Ese archivo no es un respaldo de Fingerstyle JAT'); let n = 0, u;
-  for (const c of j.canciones) if (typeof c.id === 'string' && typeof c.bytes === 'string') { await guardar({ id: c.id, nombre: String(c.nombre), titulo: String(c.titulo), fecha: +c.fecha || 0, bytes: Uint8Array.from(atob(c.bytes), q => q.charCodeAt(0)), ...(c.c?.pistas && c.c?.bars?.length && c.c?.tempos?.length ? { c: c.c } : {}) }, true); n++; u = c.id; } return { n, u };
+  for (const c of j.canciones) if (typeof c.id === 'string' && typeof c.bytes === 'string') { await guardar({ id: c.id, nombre: String(c.nombre), titulo: String(c.titulo), fecha: +c.fecha || 0, bytes: Uint8Array.from(atob(c.bytes), q => q.charCodeAt(0)), ...(c.c?.pistas && c.c?.bars?.length && c.c?.tempos?.length ? { c: c.c } : {}), ...(c.mesa && typeof c.mesa === 'object' ? { mesa: c.mesa } : {}) }, true); if (c.mesa) pref('mesa-' + c.id, c.mesa); n++; u = c.id; } return { n, u };
 }

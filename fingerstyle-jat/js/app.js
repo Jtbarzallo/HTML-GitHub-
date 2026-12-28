@@ -8,6 +8,8 @@ import * as Sep from './separar.js';
 import { DEMOS } from './demos.js';
 import { version, banda } from './version.js';
 import { aMidi, aXml, aGp } from './exportar.js';
+import * as P from './pistas.js';
+import { grupos } from './digitar.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 if (!HTMLElement.prototype.showPopover) { const a = $('aviso'); a.hidden = true; a.style.zIndex = 9; a.showPopover = () => { ($('hojaInf').open ? $('hojaInf') : document.body).append(a); a.hidden = false; }; a.hidePopover = () => { a.hidden = true; }; } // Android sin actualizar
@@ -30,10 +32,10 @@ function opciones(c) { // qué se puede tocar: cada guitarra, o un arreglo con t
   const mejor = o.filter(x => guis.includes(x.p)).sort((a, b) => val(b) - val(a))[0];
   return { o, i: Math.max(0, mejor ? o.indexOf(mejor) : ar ? o.length - 1 : 0) };
 }
-function poner(c, id, audio) { motor.parar(); if (S.url) URL.revokeObjectURL(S.url); S.url = null; motor.orig = null; motor.modo = 'g'; motor.compara = false; if (audio && c.oido && !c.oido.partitura) { S.url = URL.createObjectURL(new Blob([audio])); motor.orig = new Audio(S.url); motor.ini = c.oido.ini; } const { o, i } = opciones(c); S.c = c; S.op = o; S.id = id; motor.voz = { b: true, m: true, a: true, r: true }; motor.banda = motor.sube = false; motor.vel = 1; S.pisada = null; elegir(i); $('titulo').textContent = c.titulo; G.pref('ultima', id); }
-const resto = p => { const u = p.arreglo && !S.c.oido ? p.usa : [p]; return S.c.pistas.filter(q => !u.includes(q) && !q.armada); };
+function poner(c, id, audio) { motor.parar(); if (S.url) URL.revokeObjectURL(S.url); S.url = null; motor.orig = null; motor.modo = 'g'; motor.compara = false; if (audio && c.oido && !c.oido.partitura) { S.url = URL.createObjectURL(new Blob([audio])); motor.orig = new Audio(S.url); motor.ini = c.oido.ini; } S.m = null; const { o, i } = conFinales(c, id, opciones(c)); S.c = c; S.op = o; S.id = id; $('bPistas').hidden = P.deMesa(c).length < 2; document.body.classList.toggle('varias', !$('bPistas').hidden); motor.voz = { b: true, m: true, a: true, r: true }; motor.banda = motor.sube = false; motor.vel = 1; S.pisada = null; elegir(i); $('titulo').textContent = c.titulo; G.pref('ultima', id); }
+const resto = p => { const u = p.final || p.arreglo && !S.c.oido ? p.usa : [p]; return S.c.pistas.filter(q => !u.includes(q) && !q.armada); };
 function elegir(i) {
-  const v = motor.vel; S.cual = i; const p = S.op[i].p; S.r = preparar(S.c, p); S.hk = S.rk = S.gk = null; S.v0 = 1;
+  const v = motor.vel; S.juntas = null; S.cual = i; const p = S.op[i].p; S.r = preparar(S.c, p); S.hk = S.rk = S.gk = null; S.v0 = 1;
   motor.poner(S.c, S.r, resto(p)); motor.vel = v;
   // si las notas están muy juntas, se separan más para poder leerlas
   const dt = S.r.G.slice(1).map((g, k) => g.t - S.r.G[k].t).filter(x => x > 50).sort((a, b) => a - b); S.ppq = Math.max(70, Math.min(190, 30 * 960 / (dt[dt.length * .12 | 0] || 480)));
@@ -52,7 +54,7 @@ async function subir(fs) {
     avisar('Abriendo ' + f.name + '…', 20000);
     try { await abrirBytes(new Uint8Array(await f.arrayBuffer()), f.name); bien++; } catch (e) { if (e.audio) { await grabacion(f); if (G.JAT) continue; return; } avisar(e.message, 8000); }
   }
-  if (bien) { $('hojaInf').close(); const q = S.r.quitadas, a = S.op[S.cual]; avisar(a.p.arreglo ? 'Lista. Armé la versión para guitarra con toda la canción' : q ? `Lista. Acomodé la música a la guitarra (${q} notas que una mano no alcanza quedaron fuera)` : 'Lista para tocar'); }
+  if (bien) { $('hojaInf').close(); const q = S.r.quitadas, a = S.op[S.cual]; avisar(P.deMesa(S.c).length > 1 ? `Lista. Trae ${P.deMesa(S.c).length} pistas: toca «Pistas» para escucharlas y escoger` : a.p.arreglo ? 'Lista. Armé la versión para guitarra con toda la canción' : q ? `Lista. Acomodé la música a la guitarra (${q} notas que una mano no alcanza quedaron fuera)` : 'Lista para tocar'); }
 }
 
 // —— Grabaciones: separar, escuchar y armar la versión de guitarra ——
@@ -94,13 +96,13 @@ async function vigila() {
     const c = await new Promise((ok, mal) => { const w = new Worker(new URL('obrero-app.js', import.meta.url), { type: 'module' }); w.onerror = e => mal(Error(e.message)); w.onmessage = ({ data: d }) => { w.terminate(); d.c ? ok(d.c) : mal(Error(d.e)); }; w.postMessage({ id: j.id, solo: j.solo }); });
     c.titulo = sinExt(j.nombre); if (!c.oido.solo && !version(c)) { G.JAT.quitar(j.id); throw Error('No encontré una melodía o acordes claros en esa grabación'); }
     const bytes = new Uint8Array(await (await fetch(`pistas/${j.id}/cancion`)).arrayBuffer()), id = 'c' + Date.now(); if (!await G.guardar({ id, nombre: j.nombre, titulo: c.titulo, fecha: Date.now(), bytes, c })) throw Error('No hay espacio para guardar la canción');
-    G.JAT.quitar(j.id); if (!motor.on) poner(c, id, bytes); if ($('fila')) $('hojaInf').close(); avisar(`«${c.titulo}» está lista${motor.on ? ': la encuentras en Canciones' : ''}. Copia guardada en Descargas`, 9000);
+    const libre = !motor.on && !S.m; G.JAT.quitar(j.id); if (libre) poner(c, id, bytes); if ($('fila')) $('hojaInf').close(); avisar(`«${c.titulo}» está lista${!libre ? ': la encuentras en Canciones' : ''}. Copia guardada en Descargas`, 9000);
   } catch (e) { fallo.set(j.id, e.message + '. Al volver a abrir la aplicación lo intento otra vez'); avisar(`«${sinExt(j.nombre)}»: ${e.message}`, 12000); } finally { armando = 0; vigila(); }
 }
 if (G.JAT) { setInterval(() => vigila().catch(e => console.error(e)), 1500); window.JATatras = () => { const d = $('hojaInf'); if (d.open) { d.close(); return true; } return false; }; }
 
 // —— Hojas de información ——
-function mostrar(t, html) { $('hTit').textContent = t; $('hCuerpo').innerHTML = html; const d = $('hojaInf'); if (!d.open) d.showModal(); d.scrollTop = 0; }
+function mostrar(t, html, mesa) { if (!mesa) cerrarMesa(); $('hojaInf').classList.toggle('mesa', !!mesa); $('hTit').textContent = t; $('hCuerpo').innerHTML = html; const d = $('hojaInf'); if (!d.open) d.showModal(); d.scrollTop = 0; }
 const FIRMA = `<div class="firma"><svg viewBox="0 0 150 22"><path d="M4 9q12-9 24 0t24 0 24 0 24 0 24 0 22 0M16 17q12-7 24 0t24 0 24 0 24 0 22 0"/></svg><b><i>Jan</i>Oceans</b><br>JAT – Jorge Andrés Toledo<br>Cuenca, Ecuador · diciembre de 2026</div>`;
 async function verCanciones() {
   const l = await G.lista(), med = await G.medias(), pend = l.some(c => c.fecha > (G.pref('respaldo') || 0));
@@ -111,6 +113,62 @@ async function verCanciones() {
   <h3>Tus canciones</h3>${l.length ? l.map(c => `<div class="fila"><button class="n" data-a="abrir" data-i="${esc(c.id)}">${esc(c.titulo)}<small>${esc(c.nombre)}</small></button><button class="red" data-a="borrar" data-i="${esc(c.id)}" aria-label="Quitar ${esc(c.titulo)}">✕</button></div>`).join('') : '<p>Las que subas se quedan guardadas aquí.</p>'}
   <h3>Respaldo</h3><p>${l.length ? pend ? 'Tienes canciones nuevas sin respaldar. ' : 'Todo está respaldado. ' : ''}El respaldo es un archivo que se guarda en tus Descargas: ${G.JAT ? 'cada canción nueva deja sola una copia en Descargas, carpeta «Fingerstyle JAT». Si desinstalas la aplicación, con «Recuperar respaldo» eliges esos archivos y vuelven todas.' : 'si se borran los datos del navegador, con él recuperas todas tus canciones.'}</p>
   <div class="dos"><button data-a="resp" ${l.length ? '' : 'disabled'}${pend ? ' class="ambar"' : ''}>Guardar respaldo</button><button data-a="rest">Recuperar respaldo</button></div>${FIRMA}`);
+}
+
+// —— La mesa de pistas: escuchar cada instrumento, dejar los que sirven y hacer una sola guitarra ——
+const elec = id => { const e = G.pref('mesa-' + id); return e && typeof e === 'object' ? e : null; };
+function conFinales(c, id, r) { // las pistas finales se guardan como receta y se arman al abrir
+  const n = P.deMesa(c).length, l = (elec(id)?.finales || []).filter(f => Array.isArray(f?.p) && f.p.length > 1 && f.p.every(i => i >= 0 && i < n) && f.p.includes(f.m) && P.NIVELES[f.n]).map(f => P.unir(c, f.p, f.m, f.n)).filter(Boolean).map(p => ({ p, n: p.nombre }));
+  return l.length ? { o: [...l, ...r.o], i: 0 } : r;
+}
+const anotar = finales => { const m = S.m, e = { mudas: [...m.mudas], ocultas: [...m.ocultas], melodia: m.melodia, finales: finales || elec(S.id)?.finales || [] }; G.pref('mesa-' + S.id, e); return e; };
+function abrirMesa() {
+  const antes = { pos: motor.ahora(), bucle: motor.bucle, juntas: S.juntas }; motor.parar(); motor.modo = 'g'; motor.compara = false;
+  S.m = P.mesa(S.c, elec(S.id)); S.m.antes = antes; motor.poner(S.c, { G: [], golpes: [], fin: S.m.fin }, [], S.m.partes); motor.oye = S.m.suena; pintarMesa(true);
+}
+function cerrarMesa(deja) { const m = S.m; if (!m) return; S.m = null; motor.parar(); despierta(0); if (deja) return; if (m.antes.juntas) verJuntas(m.antes.juntas.map(q => q.o), m); else elegir(S.cual); motor.pos = Math.min(m.antes.pos, S.r.fin); motor.bucle = m.antes.bucle; botones(); }
+function pintarMesa(arriba) {
+  const m = S.m, y = $('hojaInf').scrollTop, q = m.quedan(), oc = [...m.ocultas].sort((a, b) => a - b);
+  mostrar(S.c.titulo, `<p>Escucha y oculta las que no te sirvan. Con las que queden haces tu pista.</p><button class="gr" id="mOir" data-a="mTodas"></button>
+  ${m.ps.map((p, i) => { if (m.ocultas.has(i)) return ''; const n = esc(P.nombre(p, i)), o = m.suena(i), [t, k] = P.CABE(m, i); return `<div class="pista${o ? '' : ' callada'}"><button class="mudo" data-a="mMudo" data-i="${i}" aria-label="${o ? 'Callar' : 'Hacer sonar'} ${n}">${o ? '🔊' : '🔇'}</button><button class="nom" data-a="mUna" data-i="${i}">${P.esGuitarra(p) ? '🎸' : '🎵'} ${n}<small class="${k}">${esc(t)}</small></button><div class="mini" data-a="mMini" data-i="${i}" role="img" aria-label="Dónde suena ${n}. Toca para oír desde ahí"><svg viewBox="0 0 90 100" preserveAspectRatio="none"><path d="${m.barras[i]}"/></svg><i></i></div><button data-a="mSola" data-i="${i}" aria-pressed="${m.sola === i}">🎧 Sola</button><button data-a="mMel" data-i="${i}" aria-pressed="${m.melodia === i}">⭐ Melodía</button><button data-a="mOcultar" data-i="${i}">✕ Ocultar</button></div>`; }).join('')}
+  ${oc.length ? `<h3>Ocultas</h3><p>Toca una para volver a mostrarla.</p><div class="dos">${oc.map(i => `<button data-a="mVer" data-i="${i}">${esc(P.nombre(m.ps[i], i))}</button>`).join('')}</div>` : ''}
+  <button class="gr cian" data-a="mJuntas">👁 Ver sus tablaturas juntas</button><p>Toca el nombre de una pista para ver solo su tablatura. ⭐ Melodía es la que lleva el canto: en tu pista final nunca se quita.</p>${FIRMA}
+  <div class="pie"><button class="gr lleno" data-a="mFinal"${q.length ? '' : ' disabled'}>🎸 Hacer mi pista final (${q.length} ${q.length === 1 ? 'pista' : 'pistas'})</button></div>`, true);
+  $('hojaInf').scrollTop = arriba ? 0 : y; moverMesa(true);
+}
+let oirAnt; function moverMesa(ya) {
+  const m = S.m; if (!motor.on && motor.pos >= m.fin - 20) { motor.pos = 0; if (m.sola >= 0) { m.sola = -1; return pintarMesa(); } }
+  const k = (motor.on ? 'on' : motor.pidiendo ? 'ya' : 'no') + m.sola; if (ya || k !== oirAnt) { oirAnt = k; $('mOir').textContent = motor.on ? m.sola >= 0 ? `⏸ Parar «${P.nombre(m.ps[m.sola], m.sola)}»` : '⏸ Parar' : motor.pidiendo ? 'Preparando el sonido…' : '▶ Escuchar todas'; $('mOir').classList.toggle('cian', !motor.on); }
+  const x = 100 * motor.ahora() / m.fin; for (const i of document.querySelectorAll('.mini i')) { i.style.left = x + '%'; i.hidden = !motor.on && !motor.pos; }
+}
+async function oirMesa(t) { const m = S.m; if (t !== undefined) { motor.parar(); motor.pos = t; } try { await motor.tocar(0); } catch { avisar('No se pudo cargar el sonido. Revisa el internet'); } if (S.m === m && motor.on) despierta(1); }
+async function tocaMesa(a, i, e) {
+  const m = S.m; i = +i;
+  if (a === 'mTodas') { if (motor.on) { motor.parar(); despierta(0); m.sola = -1; return pintarMesa(); } if (!m.quedan().length) return avisar('No queda ninguna pista sonando'); m.sola = -1; return oirMesa(); }
+  if (a === 'mMini') { const b = e.target.closest('.mini').getBoundingClientRect(); if (m.sola >= 0 && m.sola !== i || !m.suena(i)) { m.sola = i; pintarMesa(); } motor.mezcla(); return oirMesa(Math.max(0, Math.min(m.fin - 100, (e.clientX - b.left) / b.width * m.fin))); }
+  if (a === 'mUna') { const p = m.ps[i]; let k = S.op.findIndex(o => o.p === p); if (k < 0) k = S.op.push({ p, n: P.nombre(p, i) }) - 1; cerrarMesa(true); $('hojaInf').close(); return elegir(k); }
+  if (a === 'mJuntas') { const q = m.quedan(); if (!q.length) return avisar('No queda ninguna pista'); if (q.length === 1) return tocaMesa('mUna', q[0]); if (q.length > 4) return avisar(`Son ${q.length} pistas: no se leerían bien. Oculta o calla hasta que queden 4`, 7000); cerrarMesa(true); $('hojaInf').close(); return verJuntas(q, m); }
+  if (a === 'mFinal') { const q = m.quedan(); if (q.length === 1) return tocaMesa('mUna', q[0]); const im = m.buscaMelodia(q); motor.parar(); return mostrar('¿Cómo hago tu pista?', `<p>Voy a unir <b>${q.map(i => esc(P.nombre(m.ps[i], i))).join(' + ')}</b> en una sola guitarra.</p><p>⭐ La melodía la lleva <b>${esc(P.nombre(m.ps[im], im))}</b>.</p>${P.NIVELES.map(([n, d], k) => `<div class="fila"><button class="n" data-a="mNivel" data-i="${k}">🎸 ${n}<small>${d}</small></button><button class="cian pild" data-a="mNivel" data-i="${k}">Hacer</button></div>`).join('')}<button class="gr" data-a="mVolver">Volver a las pistas</button>`, true); }
+  if (a === 'mVolver') return pintarMesa(true);
+  if (a === 'mNivel') return hacerFinal(i);
+  if (a === 'mMudo') { if (m.sola >= 0) { const s = m.sola; m.sola = -1; if (s !== i) m.mudas.delete(i); } else if (!m.mudas.delete(i)) m.mudas.add(i); }
+  else if (a === 'mSola') { if (m.sola === i && motor.on) { motor.parar(); m.sola = -1; } else { m.sola = i; if (!motor.on) { const n = m.partes[i].G, t = motor.pos; pintarMesa(); motor.mezcla(); return oirMesa(t > n[0].t && t < n.at(-1).t ? t : n[0].t); } } }
+  else if (a === 'mMel') { m.melodia = i; m.mudas.delete(i); avisar(`«${P.nombre(m.ps[i], i)}» lleva la melodía`); }
+  else if (a === 'mOcultar') { m.ocultas.add(i); if (m.sola === i) m.sola = -1; const q = m.quedan(); if (m.melodia === i && q.length) m.melodia = m.buscaMelodia(q); if (!q.length) motor.parar(); }
+  else if (a === 'mVer') m.ocultas.delete(i);
+  anotar(); motor.mezcla(); pintarMesa();
+}
+async function hacerFinal(n) {
+  const m = S.m, id = S.id, q = m.quedan(), f = { p: q, m: m.buscaMelodia(q), n }, k = JSON.stringify(f), p = P.unir(S.c, f.p, f.m, n); if (!p) return avisar('La pista de la melodía no trae notas');
+  const e = anotar([f, ...(elec(id)?.finales || []).filter(x => JSON.stringify(x) !== k)].slice(0, 5)); cerrarMesa(true); $('hojaInf').close(); S.op = [{ p, n: p.nombre }, ...S.op.filter(o => o.n !== p.nombre)].filter((o, i) => !o.p.final || i < 5); elegir(0);
+  let ok = true; const z = (await G.lista()).find(c => c.id === id); if (z) ok = await G.guardar({ ...z, mesa: e, fecha: Date.now() });
+  avisar(ok ? 'Tu pista final está lista y guardada. La encuentras también en «Sonido»' : 'Tu pista final está lista, pero no hubo espacio para guardarla', 7000);
+}
+function verJuntas(q, m) {
+  S.r = preparar(S.c, m.ps[q[0]]); S.juntas = q.map((i, k) => ({ i, n: P.nombre(m.ps[i], i), c: k ? { ...S.c, letra: [] } : S.c, r: k ? preparar(S.c, m.ps[i]) : S.r }));
+  const ns = S.juntas.flatMap(j => j.r.notas).sort((a, b) => a.t - b.t || a.m - b.m); S.r = { ...S.r, notas: ns, G: grupos(ns).map(g => ({ ...g, d: Math.max(...g.n.map(n => n.d)) })), golpes: [], fin: m.fin }; S.hk = S.rk = S.gk = null; const v = motor.vel, calla = new Set();
+  motor.poner(S.c, S.r, [], S.juntas.map(j => j.r)); motor.vel = v; motor.oye = k => !calla.has(k); S.juntas.forEach((j, k) => { j.o = j.i; j.i = k; });
+  S.juntas.calla = calla; $('datos').textContent = `${q.length} pistas juntas · ${Math.round(motor.bpm(0))} BPM`; voces(); botones(); pinta();
 }
 const nBar = t => S.c.bars.findIndex(b => t < b.t + b.len);
 function verAnalisis() {
@@ -132,7 +190,7 @@ function verRepetir() {
 }
 function verSonido() {
   const otras = resto(S.op[S.cual].p);
-  mostrar('Sonido y guitarra', `${S.op.length > 1 ? `<h3>Qué toca la guitarra</h3><p>La opción de fingerstyle junta la melodía, el bajo y los acordes de toda la canción en una sola guitarra.</p>${S.op.map((o, i) => `<label class="sw"><span>${esc(o.n)}</span><input type="radio" name="pista" data-p="${i}" ${i === S.cual ? 'checked' : ''}></label>`).join('')}` : ''}
+  mostrar('Sonido y guitarra', `${$('bPistas').hidden ? '' : '<button class="gr ambar" data-a="pistas">Escoger las pistas</button><p>Escucha cada instrumento, quita los que no quieras y une los demás en una sola guitarra.</p>'}${S.op.length > 1 ? `<h3>Qué toca la guitarra</h3><p>La opción de fingerstyle junta la melodía, el bajo y los acordes de toda la canción en una sola guitarra.</p>${S.op.map((o, i) => `<label class="sw"><span>${esc(o.n)}</span><input type="radio" name="pista" data-p="${i}" ${i === S.cual ? 'checked' : ''}></label>`).join('')}` : ''}
   ${motor.orig ? `<h3>Qué se oye</h3>${[['g', 'La guitarra'], ['o', 'La canción original'], ['l', 'Las dos juntas']].map(([m, n]) => `<label class="sw"><span>${n}</span><input type="radio" name="modo" data-m="${m}" ${m === motor.modo && !motor.compara ? 'checked' : ''}></label>`).join('')}<button class="gr cian" data-a="comparar">Comparar un pedazo</button><p>Suenan 4 compases de la canción original y enseguida los mismos en guitarra, una y otra vez. Para terminar, toca «Repitiendo».</p>` : ''}
   <h3>Qué guitarra suena</h3>${[['acero', 'Cuerdas de acero', 'Brillante, como la guitarra electroacústica'], ['nailon', 'Cuerdas de nailon', 'Suave y cálida, como la guitarra española']].map(([k, n, q]) => `<label class="sw"><span>${n}<small>${q}</small></span><input type="radio" name="gui" data-g="${k}" ${(G.pref('guitarra') || 'acero') === k ? 'checked' : ''}></label>`).join('')}
   <label class="sw"><span>Acompañamiento<small>${otras.length ? 'Que suenen también los otros instrumentos' : 'Esta canción solo trae la guitarra'}</small></span><input type="checkbox" id="sBanda" ${motor.banda ? 'checked' : ''} ${otras.length ? '' : 'disabled'}></label>
@@ -151,6 +209,7 @@ function verAyuda() {
     + f(`<g fill="${C.r}" stroke="none" font-size="14" font-weight="700" text-anchor="middle"><text x="46" y="20">caja</text><text x="46" y="39">mástil</text><text x="46" y="57">tapa</text></g>`, 'Golpes: «caja» es un golpe con la palma en la madera; «mástil», una palmada a las cuerdas contra los trastes; «tapa», con los dedos en la madera de adelante.')
     + f(n(24, 32, 1, C.m) + n(46, 32, 2, C.m) + n(68, 32, 3, C.m), 'En la guitarra dibujada, el círculo celeste dice qué dedo izquierdo pisa: 1 índice, 2 medio, 3 anular, 4 meñique. El círculo punteado es la nota que viene.')
     + f(`<path d="m24 18-12 14 12 14M68 18l12 14-12 14" stroke="#f3f6f8" stroke-width="3"/><text x="46" y="37" font-size="13" text-anchor="middle" fill="#f3f6f8" stroke="none">nota</text>`, 'Avanza o retrocede una nota a la vez. Suena y te dice qué cuerda, qué traste y qué dedo.')
+    + f(`<rect x="8" y="8" width="76" height="20" rx="5" stroke="${C.a}" stroke-width="2"/><rect x="8" y="36" width="76" height="20" rx="5" stroke="${C.b}" stroke-width="2"/><path d="M18 23v-6M26 23V13M34 23v-8M42 23V14M50 23v-5M58 23V13M66 23v-6M18 51v-8M26 51v-6M34 51V41M42 51v-7M50 51V41M58 51v-6M66 51v-9" stroke="#f3f6f8" stroke-width="3"/>`, '«Pistas» sale cuando la canción trae varios instrumentos: los escuchas uno por uno, ocultas los que no sirven y con los demás haces una sola guitarra.')
     + f(`<path d="M22 24h44a10 10 0 0 1 0 20H26M30 14 20 24l10 10" stroke="${C.m}" stroke-width="3"/>`, '«Repetir» toca el mismo pedazo una y otra vez para practicarlo.')
     + f(`<text x="46" y="40" font-size="22" font-weight="800" text-anchor="middle" fill="#f3f6f8" stroke="none">60%</text>`, 'Con − y + cambias la velocidad. El tono de la guitarra no cambia.')
     + f(`<rect x="14" y="16" width="64" height="32" rx="5" stroke="#f3f6f8" stroke-width="2"/><path d="M14 26h64M14 36h64" stroke="#4b5863"/>`, 'Acuesta el celular para ver la tablatura más ancha y el mástil completo.') + (G.JAT ? `<button class="gr" data-a="actual">Buscar actualización</button><p>Tienes la versión ${G.JAT.version()}.</p>` : '') + FIRMA);
@@ -163,11 +222,12 @@ async function sacar(t) {
   await G.bajar(n, d, { mid: 'audio/midi', wav: 'audio/wav', musicxml: 'application/xml', gp: 'application/octet-stream' }[t]); avisar('Guardada en tus Descargas: ' + n, 7000);
 }
 // —— Reproducción ——
-function voces() { $('voces').innerHTML = VOZ.map(([v, n]) => `<button class="voz" style="--c:var(--${v})" data-v="${v}" aria-pressed="${motor.voz[v]}"${S.r.cuenta[v] ? '' : ' disabled'}><span>${v === 'r' && !S.r.ras && S.r.golpes.length ? 'Golpes' : n}</span><i>${'<s></s>'.repeat(6)}</i><small>${S.r.pct[v]}%</small></button>`).join(''); }
+function voces() { if (S.juntas) { $('voces').innerHTML = S.juntas.map((j, k) => `<button class="voz" style="--c:var(--a)" data-j="${k}" aria-pressed="${motor.oye(k)}"><span>${motor.oye(k) ? '🔊' : '🔇'} ${esc(j.n)}</span></button>`).join(''); return; } $('voces').innerHTML = VOZ.map(([v, n]) => `<button class="voz" style="--c:var(--${v})" data-v="${v}" aria-pressed="${motor.voz[v]}"${S.r.cuenta[v] ? '' : ' disabled'}><span>${v === 'r' && !S.r.ras && S.r.golpes.length ? 'Golpes' : n}</span><i>${'<s></s>'.repeat(6)}</i><small>${S.r.pct[v]}%</small></button>`).join(''); }
 function botones() {
   $('icoTocar').setAttribute('d', motor.on ? 'M7 4h3v16H7zM14 4h3v16h-3z' : 'M7 4v16l13-8z'); $('bTocar').setAttribute('aria-label', motor.on ? 'Pausa' : 'Tocar');
-  $('vel').textContent = Math.round(motor.vel * 100) + '%'; $('bRepetir').setAttribute('aria-pressed', !!motor.bucle); $('bRepetir').textContent = motor.bucle ? 'Repitiendo' : 'Repetir'; $('bHoja').textContent = hoja ? 'Correr' : 'Ver hoja'; document.body.classList.toggle('hoja', hoja); pinta();
+  $('vel').textContent = Math.round(motor.vel * 100) + '%'; $('bRepetir').setAttribute('aria-pressed', !!motor.bucle); $('bRepetir').textContent = motor.bucle ? 'Repitiendo' : 'Repetir'; $('bHoja').textContent = hoja ? 'Correr' : 'Ver hoja'; document.body.classList.toggle('hoja', enHoja()); document.body.classList.toggle('juntas', !!S.juntas); pinta();
 }
+const enHoja = () => hoja && !S.juntas;
 let wake; const despierta = async on => { if (!on && Sep.activo) return; if (G.JAT) return G.JAT.despierta(!!on); try { if (on) wake = await navigator.wakeLock?.request('screen'); else { await wake?.release(); wake = null; } } catch { } };
 async function tocar() {
   if (motor.on) { motor.parar(); despierta(0); } else { const b = S.c.bars[Math.max(0, nBar(motor.pos))], n = b.den === 8 && b.num % 3 === 0 ? b.num / 3 : b.num; try { await motor.tocar(cuenta ? Math.max(2, Math.min(8, n)) : 0); despierta(1); } catch { avisar('No se pudo cargar el sonido. Revisa el internet y vuelve a tocar el botón'); } }
@@ -184,17 +244,17 @@ motor.alFin = () => { despierta(0); botones(); }; motor.alVuelta = () => { boton
 let lineaAnt = '';
 function linea(M, t) {
   let h = ''; const g = M.cur, A = S.r.acordes; let i = -1; while (A[i + 1] && A[i + 1].t <= t + 1) i++; const ac = A[i], nx = A[i + 1];
-  if (!motor.on && g && S.pisada === g.t && motor.pos === g.t) h = g.ras ? `<b>${g.mute ? 'Golpe apagado: apoya la mano y rasguea' : g.dir > 0 ? 'Rasguea hacia abajo ↓' : 'Rasguea hacia arriba ↑'}</b>${ac ? `<span class="s">${esc(ac.n)} · ${enEspanol(ac)}</span>` : ''}`
+  if (!S.juntas && !motor.on && g && S.pisada === g.t && motor.pos === g.t) h = g.ras ? `<b>${g.mute ? 'Golpe apagado: apoya la mano y rasguea' : g.dir > 0 ? 'Rasguea hacia abajo ↓' : 'Rasguea hacia arriba ↑'}</b>${ac ? `<span class="s">${esc(ac.n)} · ${enEspanol(ac)}</span>` : ''}`
     : g.n.map(n => `<span><b style="color:${D.COL[n.voz]}">${ORD[n.s]} cuerda ${n.f ? 'traste ' + n.f : 'al aire'}</b> <span class="s">${n.f ? IZ[n.iz] + ' pisa, ' : ''}${DEDOS[n.der] || 'dedo'} toca</span></span>`).join('');
   else if (ac) h = `<span class="c">${esc(ac.n)}</span><span>${enEspanol(ac)}</span>${nx ? `<span class="s">viene <b>${esc(nx.n)}</b> ${enEspanol(nx)}</span>` : ''}`;
   if (h !== lineaAnt) { $('linea').innerHTML = lineaAnt = h; }
 }
 let nivel = { b: 0, m: 0, a: 0, r: 0 }, gAnt = -1, goA = -1;
 function cuadro() {
-  requestAnimationFrame(cuadro); if (!S.r || !motor.on && !sucio) return; sucio = false;
+  requestAnimationFrame(cuadro); if (S.m) { if ($('mOir')) moverMesa(); return; } if (!S.r || !motor.on && !sucio) return; sucio = false;
   const t = motor.ahora(), M = D.manos(S, t), an = matchMedia('(orientation:landscape)').matches;
-  aSitio = hoja ? D.hoja($('tab'), S, t, zoom) : D.tabla($('tab'), S, t, an && innerHeight > 600 ? 1.9 : zoom * 1.15);
-  D.resumen($('resumen'), S, t); if (!hoja) (an ? D.mastil : D.guitarra)($('guitarra'), S, t, M); linea(M, t);
+  aSitio = S.juntas ? D.juntas($('tab'), S, t, zoom * 1.15) : hoja ? D.hoja($('tab'), S, t, zoom) : D.tabla($('tab'), S, t, an && innerHeight > 600 ? 1.9 : zoom * 1.15);
+  D.resumen($('resumen'), S, t); if (S.juntas) return linea(M, t); if (!hoja) (an ? D.mastil : D.guitarra)($('guitarra'), S, t, M); linea(M, t);
   { const k = D.golpeEn(S, t); if (k !== goA) { goA = k; if (k >= 0 && motor.on) nivel.r = 6; } }
   if (M.i !== gAnt) { gAnt = M.i; if (M.cur && M.cur.t + 200 > t) for (const n of M.cur.n) if (motor.voz[n.voz]) nivel[n.voz] = 3 + n.v * 3.4; }
   for (const b of $('voces').children) { const v = b.dataset.v, k = Math.round(nivel[v]); if (b.k !== k) { b.k = k;[...b.querySelectorAll('s')].forEach((s, i) => { s.style.height = 30 + i * 14 + '%'; s.className = i < k ? 'on' : ''; }); } nivel[v] = Math.max(0, nivel[v] - .16); if (nivel[v] && !motor.on) sucio = true; }
@@ -204,16 +264,17 @@ function cuadro() {
 $('archivo').accept = /android/i.test(navigator.userAgent) ? '' : TIPOS; // Android esconde los .gp si se le pone filtro
 $('archivo').onchange = e => { const f = [...e.target.files]; e.target.value = ''; subir(f); };
 $('archivoResp').onchange = async e => { const l = [...e.target.files]; e.target.value = ''; if (!l.length) return; let n = 0, m = ''; for (const f of l) try { n += (await G.restaurar(await f.text())).n; } catch (x) { m = x instanceof SyntaxError ? 'Ese archivo no es un respaldo de Fingerstyle JAT' : x.message; } if (n) { G.pref('respaldo', Date.now()); verCanciones(); } avisar(n ? `Recuperadas ${n} canciones` : m); };
-$('bCanciones').onclick = verCanciones; $('bAyuda').onclick = verAyuda; $('bAnalisis').onclick = verAnalisis; $('bRepetir').onclick = verRepetir; $('bSonido').onclick = verSonido;
+$('bCanciones').onclick = verCanciones; $('bAyuda').onclick = verAyuda; $('bAnalisis').onclick = verAnalisis; $('bRepetir').onclick = verRepetir; $('bSonido').onclick = verSonido; $('bPistas').onclick = abrirMesa; $('hojaInf').addEventListener('close', () => cerrarMesa());
 $('bHoja').onclick = () => { hoja = !hoja; G.pref('hoja', hoja); botones(); }; $('bTocar').onclick = tocar; $('bAnt').onclick = () => paso(-1); $('bSig').onclick = () => paso(1);
 $('bAtras').onclick = () => { S.pisada = null; motor.ir(motor.bucle ? motor.bucle[0] : 0); pinta(); };
 const vel = async d => { await motor.velocidad(Math.round((motor.vel + d) * 20) / 20); botones(); }; $('bLento').onclick = () => vel(-.05); $('bRapido').onclick = () => vel(.05);
-$('voces').onclick = e => { const b = e.target.closest('.voz'); if (!b) return; const v = b.dataset.v; motor.voz[v] = !motor.voz[v]; b.setAttribute('aria-pressed', motor.voz[v]); };
+$('voces').onclick = e => { const b = e.target.closest('.voz'); if (!b) return; if (S.juntas) { const k = +b.dataset.j; S.juntas.calla.delete(k) || S.juntas.calla.add(k); motor.mezcla(); voces(); return pinta(); } const v = b.dataset.v; motor.voz[v] = !motor.voz[v]; b.setAttribute('aria-pressed', motor.voz[v]); };
 $('hCerrar').onclick = () => $('hojaInf').close(); $('hojaInf').onclick = e => { if (e.target === $('hojaInf')) $('hojaInf').close(); };
 $('hCuerpo').onchange = e => { const t = e.target; if (t.id === 'sBanda') motor.banda = t.checked; else if (t.id === 'sMetro') motor.metro = t.checked; else if (t.id === 'sCuenta') G.pref('cuenta', cuenta = t.checked); else if (t.id === 'sSube') motor.sube = t.checked; else if (t.dataset.g) { const o = motor.on; motor.parar(); G.pref('guitarra', t.dataset.g); guitarraDe(t.dataset.g); if (o) motor.tocar().catch(() => avisar('No se pudo cargar el sonido. Revisa el internet')); } else if (t.dataset.m) { const o = motor.on; motor.parar(); motor.modo = t.dataset.m; if (motor.compara) { motor.compara = false; motor.bucle = null; botones(); } if (o) motor.tocar(); } else if (t.dataset.p) { elegir(+t.dataset.p); verSonido(); } };
 $('hCuerpo').onclick = async e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = b.dataset.i;
   try {
+    if (S.m && a[0] === 'm' && a !== 'mel') return await tocaMesa(a, i, e); if (a === 'pistas') return abrirMesa();
     if (a === 'subir') $('archivo').click(); else if (a === 'rest') $('archivoResp').click();
     else if (a === 'demo') { poner(DEMOS.find(d => d.id === i).hacer(), i); $('hojaInf').close(); }
     else if (a === 'abrir') { const c = (await G.lista()).find(c => c.id === i); await abrirBytes(c.bytes, c.nombre, i, c.c); $('hojaInf').close(); }
@@ -237,8 +298,8 @@ $('hCuerpo').onclick = async e => {
 const irA = t => { S.pisada = null; motor.ir(t); pinta(); };
 { // arrastrar la tablatura con el dedo, o tocar un punto
   let p = null; const c = $('tab'); c.onpointerdown = e => { p = { x: e.clientX, t: motor.ahora(), on: motor.on, mov: 0 }; c.setPointerCapture(e.pointerId); };
-  c.onpointermove = e => { if (!p || hoja) return; const d = e.clientX - p.x; if (!p.mov && Math.abs(d) < 8) return; if (!p.mov) { p.mov = 1; motor.parar(); } const q = aSitio(0), z = aSitio(100); S.pisada = null; motor.pos = Math.max(0, Math.min(S.r.fin - 1, p.t - d * (z - q) / 100)); pinta(); };
-  c.onpointerup = e => { if (!p) return; const q = c.getBoundingClientRect(); if (p.mov) { if (p.on) motor.tocar(); botones(); } else { const t = aSitio?.(e.clientX - q.left - (hoja ? 0 : 13), e.clientY - q.top); if (t >= 0 && t < S.r.fin) irA(hoja ? S.r.G.findLast(g => g.t <= t)?.t ?? 0 : t); } p = null; }; c.onpointercancel = () => p = null;
+  c.onpointermove = e => { if (!p || enHoja()) return; const d = e.clientX - p.x; if (!p.mov && Math.abs(d) < 8) return; if (!p.mov) { p.mov = 1; motor.parar(); } const q = aSitio(0), z = aSitio(100); S.pisada = null; motor.pos = Math.max(0, Math.min(S.r.fin - 1, p.t - d * (z - q) / 100)); pinta(); };
+  c.onpointerup = e => { if (!p) return; const q = c.getBoundingClientRect(); if (p.mov) { if (p.on) motor.tocar(); botones(); } else { const t = aSitio?.(e.clientX - q.left - (enHoja() ? 0 : 13), e.clientY - q.top); if (t >= 0 && t < S.r.fin) irA(enHoja() ? S.r.G.findLast(g => g.t <= t)?.t ?? 0 : t); } p = null; }; c.onpointercancel = () => p = null;
   const r = $('resumen'); const f = e => irA((e.offsetX / r.clientWidth) * S.r.fin); r.onpointerdown = f;
 }
 let prof = 0; addEventListener('dragenter', e => { e.preventDefault(); prof++; $('soltar').hidden = false; }); addEventListener('dragover', e => e.preventDefault()); addEventListener('dragleave', () => { if (--prof <= 0) { prof = 0; $('soltar').hidden = true; } }); addEventListener('drop', e => { e.preventDefault(); prof = 0; $('soltar').hidden = true; if (e.dataTransfer.files.length) subir([...e.dataTransfer.files]); });

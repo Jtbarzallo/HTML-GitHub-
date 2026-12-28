@@ -17,7 +17,9 @@ Revisar esta lista antes de cada cambio.
 - [ ] Violines y trompetas por separado (motor «vientos» del Separador)
 - [x] 2026-12-26: oír un pedazo de la original y enseguida en guitarra («Comparar un pedazo»)
 - [ ] Escuchar la guitarra por el micrófono y decir si la nota está bien (idea de Jorge en Tablaturas JAT)
-- [ ] Unir dos guitarras de una partitura (idea de Jorge en Tablaturas JAT)
+- [x] 2026-12-27: Mesa de pistas: escuchar, callar, ocultar, ver juntas y unir en una pista final (pedido de Jorge)
+- [ ] Pista final con el rasgueo de la canción original, no solo las notas de las pistas (propuesta)
+- [ ] Volumen por pista, además de callar (propuesta)
 - [ ] Mostrar la figura del acorde completo en la guitarra durante el rasgueo (propuesta)
 - [ ] Versión fácil de un pasaje difícil (propuesta)
 - [x] 2026-12-27: Convertir en app Android (pedido de Jorge), con avance guardado por pedazos, fila de canciones y copia automática

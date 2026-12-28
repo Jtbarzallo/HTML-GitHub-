@@ -57,6 +57,19 @@ export function tabla(cv, S, ahora, zoom) { // la tablatura corre y la línea se
   return t => tA + t / ppq * 960;
 }
 
+export function juntas(cv, S, ahora, zoom) { // hasta cuatro pistas, una debajo de otra
+  const L = lienzo(cv); if (!L) return; const { x, w, h } = L, J = S.juntas, alto = J.reduce((a, q) => a + altoTramo(q, 1) + 20, 0), e = Math.min(zoom, h / alto), ppq = S.ppq * e, px = Math.min(150, w * .3), tA = ahora - (px - 13 * e) / ppq * 960, tB = tA + w / ppq * 960 + 200, d = Math.max(0, -tA / 960 * ppq); let y = (h - alto * e) / 2;
+  if (S.motor.bucle) { const q = S.motor.bucle, a = (q[0] - tA) / 960 * ppq; x.fillStyle = 'rgba(69,227,238,.09)'; x.fillRect(a, 0, (q[1] - q[0]) / 960 * ppq, h); }
+  for (const q of J) {
+    const al = (altoTramo(q, 1) + 20) * e, oye = S.motor.oye(q.i); x.fillStyle = oye ? '#5fe39a' : GRIS; x.font = `700 ${14 * Math.max(.9, e)}px ${F}`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(q.n + (oye ? '' : ' (en silencio)'), 6, y + 9 * e);
+    tramo(x, q, d, y + 20 * e, Math.max(0, tA), tB, ppq, e, ahora, w); const yT = y + 47 * e;
+    x.strokeStyle = 'rgba(69,227,238,.9)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, yT - 12 * e); x.lineTo(px, yT + 104 * e); x.stroke();
+    x.fillStyle = '#0c1116e6'; x.fillRect(0, yT - 12 * e, 25 * e, 116 * e); x.fillStyle = GRIS; x.font = `600 ${11.5 * e}px ${F}`; x.textAlign = 'left'; CU.forEach((s, i) => x.fillText(s, 4, yT + i * 18.5 * e));
+    if (!oye) { x.fillStyle = 'rgba(12,17,22,.62)'; x.fillRect(0, y + 18 * e, w, al - 18 * e); } y += al;
+  }
+  return t => tA + t / ppq * 960;
+}
+
 export function hoja(cv, S, ahora, zoom) { // la tablatura entera por renglones
   const L = lienzo(cv); if (!L) return; const { x, w, h } = L, e = zoom, al = altoTramo(S, e) + 16 * e, B = S.c.bars, key = w + '/' + e;
   if (S.hk !== key) { S.hk = key; S.filas = []; let i = 0; while (i < B.length) { let j = i, q = 0; const cab = (w - 26) / (S.ppq * e * .72) * 960; do { q += B[j].len; j++; } while (j < B.length && q + B[j].len <= cab); S.filas.push({ a: B[i].t, b: B[j - 1].t + B[j - 1].len, len: Math.max(q, j === B.length ? cab : q) }); i = j; } }

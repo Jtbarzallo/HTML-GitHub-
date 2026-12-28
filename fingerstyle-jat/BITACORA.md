@@ -2,6 +2,15 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 27 dic 2026 (noche) — Mesa de pistas, como en Tablaturas JAT
+**Pedido de Jorge:** mandó la pantalla de pistas de Tablaturas JAT: «Fingerstyle debe tener esta opción».
+**Hecho (`js/pistas.js`):** botón «Pistas» cuando la canción trae varios instrumentos (partitura o grabación ya separada). Escuchar todas, callar, «Sola», «Melodía», «Ocultar», tocar el dibujo para oír desde ahí, ver hasta cuatro tablaturas juntas con silencio por pista, y «Hacer mi pista final» en tres niveles (completo, medio, fácil). Todo suena con la guitarra real de la aplicación.
+**Reglas de la pista final:** la melodía elegida nunca se quita ni queda tapada; el bajo va con el pulgar; el resto acompaña por debajo. Las pistas repetidas empiezan ocultas. La batería no entra.
+**Respaldo:** la elección se guarda por canción; al hacer la pista final va también en la copia de Descargas. Se guardan las últimas cinco.
+**Ligero:** se guarda la receta, no las notas; abre en menos de 10 ms en canciones normales y 155 ms con 12 pistas y 72.000 notas (en computadora).
+**Errores encontrados al probar:** la melodía quedaba tan aguda que la mano no alcanzaba el bajo (se bajó al registro medio); si se cerraba mientras cargaba el sonido, empezaba a sonar sola.
+**Pruebas:** `pruebas/pistas.mjs` (notas, posiciones y melodía completa: 0 fallas) y `pruebas/pistas.py` (cuatro tamaños de pantalla, sonido medido, cerrar y abrir, borrar todo y recuperar: 0 fallas). Falta que Jorge la oiga en su celular.
+
 ## 27 dic 2026 — Aplicación de Android y avance que no se pierde
 **Lo que dijo Jorge:** una canción puesta en la madrugada no terminó ni se guardó; tarda demasiado (la pantalla decía 52 minutos); en el navegador es lento, difícil de manejar y la imagen no es adecuada; pidió la aplicación para celular.
 **Causa:** el navegador separaba con un solo núcleo y guardaba solo al final; si la página se cerraba, se perdía todo. El marco del navegador agrandaba y cortaba la pantalla.
