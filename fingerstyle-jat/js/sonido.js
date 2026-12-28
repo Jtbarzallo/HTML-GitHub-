@@ -33,7 +33,7 @@ const cuerdaDe = m => { let s = 5; while (s && m < AFI[s]) s--; return { s, fr: 
 export class Motor {
   constructor() { this.vel = 1; this.voz = { b: true, m: true, a: true, r: true }; this.banda = false; this.metro = false; this.bucle = null; this.sube = false; this.modo = 'g'; this.compara = false; this.ini = 0; this.pos = 0; this.on = false; this.vivas = new Set(); this.alFin = () => {}; this.alVuelta = () => {}; }
   poner(c, r, resto, partes) { // partes: varias pistas a la vez, cada una con su propio volumen (la mesa de pistas)
-    this.parar(); this.pos = 0; this.bucle = null; this.partes = partes; this.oye = null; this.canales?.forEach(g => g.disconnect()); this.canales = null;
+    this.parar(); this.pos = 0; this.bucle = null; this.partes = partes; this.oye = this.vol = null; this.canales?.forEach(g => g.disconnect()); this.canales = null;
     let s = 0; this.mapa = c.tempos.map((x, i, a) => { if (i) s += (x.t - a[i - 1].t) / 960 * 60 / a[i - 1].bpm; return { t: x.t, s, bpm: x.bpm }; });
     this.fin = r.fin;
     // mano humana: nadie toca dos veces igual, ni clavado en el reloj
@@ -88,8 +88,9 @@ export class Motor {
     if (this.partes) { if (this.oye && !this.oye(e.pi) || this.vivas.size > 110) return; this.dest = this.canal(e.pi); try { return this.suelta(e, c, r); } finally { this.dest = null; } }
     if (e.golpe ? this.voz.r : this.voz[e.n.voz]) this.suelta(e, c, r);
   }
-  canal(i) { this.canales ||= this.partes.map((_, k) => { const g = ctx.createGain(); g.gain.value = !this.oye || this.oye(k) ? 1 / Math.sqrt(Math.min(4, this.partes.length)) : 0; g.connect(gGui); return g; }); return this.canales[i]; }
-  mezcla() { this.canales?.forEach((g, k) => g.gain.setTargetAtTime(!this.oye || this.oye(k) ? 1 / Math.sqrt(Math.min(4, this.partes.length)) : 0, ctx.currentTime, .015)); } // callar una pista se oye al instante
+  canal(i) { this.canales ||= this.partes.map((_, k) => { const g = ctx.createGain(); g.gain.value = this.gan(k); g.connect(gGui); return g; }); return this.canales[i]; }
+  gan(k) { return !this.oye || this.oye(k) ? (this.vol?.(k) ?? 1) / Math.sqrt(Math.min(4, this.partes.length)) : 0; }
+  mezcla() { this.canales?.forEach((g, k) => g.gain.setTargetAtTime(this.gan(k), ctx.currentTime, .015)); } // callar una pista se oye al instante
   suelta(e, c, r) {
     if (e.golpe) return this.golpe(c, e.v ?? .6, e.golpe);
     const n = e.n; const d = e.d / 960 * 60 / this.bpm(e.t) / r, v = Math.max(.08, Math.min(1.15, n.v * (1 + e.h * (this.directo ? .04 : .12))));

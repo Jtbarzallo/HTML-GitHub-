@@ -18,8 +18,10 @@ Revisar esta lista antes de cada cambio.
 - [x] 2026-12-26: oír un pedazo de la original y enseguida en guitarra («Comparar un pedazo»)
 - [ ] Escuchar la guitarra por el micrófono y decir si la nota está bien (idea de Jorge en Tablaturas JAT)
 - [x] 2026-12-27: Mesa de pistas: escuchar, callar, ocultar, ver juntas y unir en una pista final (pedido de Jorge)
-- [ ] Pista final con el rasgueo de la canción original, no solo las notas de las pistas (propuesta)
-- [ ] Volumen por pista, además de callar (propuesta)
+- [x] 2026-12-28: Carpetas del celular con partituras, como en un reproductor de música (pedido de Jorge)
+- [ ] Pasar a la partitura siguiente de la misma carpeta sin volver a la lista (propuesta)
+- [x] 2026-12-28: Pista final con el rasgueo de la canción original («Con su ritmo»)
+- [x] 2026-12-28: Volumen por pista, además de callar
 - [ ] Mostrar la figura del acorde completo en la guitarra durante el rasgueo (propuesta)
 - [ ] Versión fácil de un pasaje difícil (propuesta)
 - [x] 2026-12-27: Convertir en app Android (pedido de Jorge), con avance guardado por pedazos, fila de canciones y copia automática

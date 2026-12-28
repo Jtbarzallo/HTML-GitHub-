@@ -2,6 +2,14 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 28 dic 2026 — Mis carpetas, ritmo original en la pista final y volumen por pista
+**Pedido de Jorge:** «hazlo» a las dos ideas propuestas; y que reconozca las carpetas donde ya tiene archivos XML, MIDI y otros, «como cuando buscamos música».
+**Mis carpetas (`js/carpeta.js`, `MainActivity.kt`):** en «Canciones» salen solas las carpetas del celular (y la tarjeta) que tienen MusicXML, MIDI o Guitar Pro; se entra, se busca por nombre y se abre con un toque. Pide una vez «acceso a todos los archivos»: Android no deja escoger la carpeta Descargas de otra manera. Solo lee. Un XML que no es música no se cuenta. Abrir dos veces el mismo archivo no lo repite en «Tus canciones». En computadora se escoge la carpeta.
+**«Con su ritmo»:** cuarta forma de hacer la pista final, la primera de la lista. Usa el mismo arreglista de la aplicación, pero solo con las pistas escogidas: si la guitarra escogida rasguea debajo de la voz, la versión también. Solo se ofrece si todos los compases son iguales.
+**Volumen por pista:** de 20 a 150 %, se oye al instante, se guarda por canción y cuenta en la pista final.
+**Errores encontrados al probar:** el rasgueo se volvía arpegio cuando entraba la voz (89 rasgueos, ahora 211); posiciones que una mano no alcanza junto a la melodía (ahora se quita la nota de acompañamiento).
+**Pruebas:** `pruebas/pistas.mjs` y `pruebas/pistas.py` sin fallas; carpetas en `pruebas/probar_app.py` (Android simulado).
+
 ## 27 dic 2026 (noche) — Mesa de pistas, como en Tablaturas JAT
 **Pedido de Jorge:** mandó la pantalla de pistas de Tablaturas JAT: «Fingerstyle debe tener esta opción».
 **Hecho (`js/pistas.js`):** botón «Pistas» cuando la canción trae varios instrumentos (partitura o grabación ya separada). Escuchar todas, callar, «Sola», «Melodía», «Ocultar», tocar el dibujo para oír desde ahí, ver hasta cuatro tablaturas juntas con silencio por pista, y «Hacer mi pista final» en tres niveles (completo, medio, fácil). Todo suena con la guitarra real de la aplicación.

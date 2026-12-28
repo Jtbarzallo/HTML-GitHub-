@@ -117,7 +117,7 @@ export function version(c, facil, orquesta) {
   const conMotivo = (b, p) => { const m = motivo.get(b); if (!m) return p; const u = new Set(m.map(n => Math.round((n.t - c.bars[b].t) / G) * G)); return [...new Set([...u, 0, ...p.filter(x => x[0] % 480 === 0).map(x => x[0])])].sort((x, y) => x - y).map(x => [x, u.has(x) ? 1 : .3]); };
   for (let b = 0; b < nb; b++) {
     const t0 = c.bars[b].t, e = sua[b], pat = conMotivo(b, ritmo(b)), canta = cant[b], nueva = b % 8 === 0, cierre = b % 8 === 7 && b < nb - 1, ultimo = b === nb - 1, din = .72 + .28 * e;
-    const fuerte = facil ? false : motivo.has(b) || (canta ? movida && fr(b) > corte || !orquesta && rasguea(b) : movida || e > .6); // con fuerza rasguea; en lo suave arpegia
+    const fuerte = facil ? false : motivo.has(b) || (canta ? movida && fr(b) > corte || !orquesta && (rasguea(b) || c.oido.rasg?.[b]) : movida || e > .6); // con fuerza rasguea; en lo suave arpegia
     const medios = [...new Set([0, L === 3840 ? 1920 : 0, ...ac.filter(a => a.t > t0 && a.t < t0 + L).map(a => a.t - t0)])].sort((x, y) => x - y);
     for (let q = 0; q < medios.length; q++) {
       const a0 = t0 + medios[q], a1 = t0 + (medios[q + 1] ?? L), A = en(a0), mm = M.filter(n => n.t >= a0 && n.t < a1);

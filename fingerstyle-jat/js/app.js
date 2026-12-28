@@ -9,6 +9,7 @@ import { DEMOS } from './demos.js';
 import { version, banda } from './version.js';
 import { aMidi, aXml, aGp } from './exportar.js';
 import * as P from './pistas.js';
+import * as K from './carpeta.js';
 import { grupos } from './digitar.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -107,30 +108,32 @@ const FIRMA = `<div class="firma"><svg viewBox="0 0 150 22"><path d="M4 9q12-9 2
 async function verCanciones() {
   const l = await G.lista(), med = await G.medias(), pend = l.some(c => c.fecha > (G.pref('respaldo') || 0));
   mostrar('Canciones', `<div class="zona"><button class="gr lleno" data-a="subir">Subir una canción</button><p>Tablaturas (Guitar Pro, MIDI, MusicXML) o grabaciones (MP3).${G.JAT ? ' También puedes tocar «Compartir» en otra aplicación y elegir Fingerstyle JAT.' : ' En computadora también puedes arrastrarlos a la pantalla.'}</p></div>
+  <h3>Mis carpetas</h3><div id="kCarp"></div>
   ${tr.length ? `<h3>Pasando a guitarra</h3><div id="fila">${filas()}</div>` : ''}
   ${med.length ? '<h3>A medias</h3>' + med.map(j => { const va = Sep.activo?.id === j.id; return `<div class="fila"><button class="n" data-a="seguir" data-i="${esc(j.id)}">${esc(sinExt(j.nombre))}<small>${va ? 'En proceso: toca para ver' : `Va en ${pct(j)}%: toca para seguir`}</small></button>${va ? '' : `<button class="red" data-a="borrarMedia" data-i="${esc(j.id)}" aria-label="Quitar ${esc(sinExt(j.nombre))}">✕</button>`}</div>`; }).join('') : ''}
   <h3>Para empezar</h3>${DEMOS.map(d => `<div class="fila"><button class="n" data-a="demo" data-i="${d.id}">${d.titulo}<small>${d.sub}</small></button></div>`).join('')}
   <h3>Tus canciones</h3>${l.length ? l.map(c => `<div class="fila"><button class="n" data-a="abrir" data-i="${esc(c.id)}">${esc(c.titulo)}<small>${esc(c.nombre)}</small></button><button class="red" data-a="borrar" data-i="${esc(c.id)}" aria-label="Quitar ${esc(c.titulo)}">✕</button></div>`).join('') : '<p>Las que subas se quedan guardadas aquí.</p>'}
   <h3>Respaldo</h3><p>${l.length ? pend ? 'Tienes canciones nuevas sin respaldar. ' : 'Todo está respaldado. ' : ''}El respaldo es un archivo que se guarda en tus Descargas: ${G.JAT ? 'cada canción nueva deja sola una copia en Descargas, carpeta «Fingerstyle JAT». Si desinstalas la aplicación, con «Recuperar respaldo» eliges esos archivos y vuelven todas.' : 'si se borran los datos del navegador, con él recuperas todas tus canciones.'}</p>
   <div class="dos"><button data-a="resp" ${l.length ? '' : 'disabled'}${pend ? ' class="ambar"' : ''}>Guardar respaldo</button><button data-a="rest">Recuperar respaldo</button></div>${FIRMA}`);
+  enCanciones();
 }
 
 // —— La mesa de pistas: escuchar cada instrumento, dejar los que sirven y hacer una sola guitarra ——
 const elec = id => { const e = G.pref('mesa-' + id); return e && typeof e === 'object' ? e : null; };
 function conFinales(c, id, r) { // las pistas finales se guardan como receta y se arman al abrir
-  const n = P.deMesa(c).length, l = (elec(id)?.finales || []).filter(f => Array.isArray(f?.p) && f.p.length > 1 && f.p.every(i => i >= 0 && i < n) && f.p.includes(f.m) && P.NIVELES[f.n]).map(f => P.unir(c, f.p, f.m, f.n)).filter(Boolean).map(p => ({ p, n: p.nombre }));
+  const n = P.deMesa(c).length, l = (elec(id)?.finales || []).filter(f => Array.isArray(f?.p) && f.p.length > 1 && f.p.every(i => i >= 0 && i < n) && f.p.includes(f.m) && P.NIVELES[f.n]).map(f => P.unir(c, f.p, f.m, f.n, f.v)).filter(Boolean).map(p => ({ p, n: p.nombre }));
   return l.length ? { o: [...l, ...r.o], i: 0 } : r;
 }
-const anotar = finales => { const m = S.m, e = { mudas: [...m.mudas], ocultas: [...m.ocultas], melodia: m.melodia, finales: finales || elec(S.id)?.finales || [] }; G.pref('mesa-' + S.id, e); return e; };
+const anotar = finales => { const m = S.m, e = { mudas: [...m.mudas], ocultas: [...m.ocultas], melodia: m.melodia, vol: m.vol, finales: finales || elec(S.id)?.finales || [] }; G.pref('mesa-' + S.id, e); return e; };
 function abrirMesa() {
   const antes = { pos: motor.ahora(), bucle: motor.bucle, juntas: S.juntas }; motor.parar(); motor.modo = 'g'; motor.compara = false;
-  S.m = P.mesa(S.c, elec(S.id)); S.m.antes = antes; motor.poner(S.c, { G: [], golpes: [], fin: S.m.fin }, [], S.m.partes); motor.oye = S.m.suena; pintarMesa(true);
+  S.m = P.mesa(S.c, elec(S.id)); S.m.antes = antes; motor.poner(S.c, { G: [], golpes: [], fin: S.m.fin }, [], S.m.partes); motor.oye = S.m.suena; motor.vol = i => S.m?.vol[i] ?? 1; pintarMesa(true);
 }
 function cerrarMesa(deja) { const m = S.m; if (!m) return; S.m = null; motor.parar(); despierta(0); if (deja) return; if (m.antes.juntas) verJuntas(m.antes.juntas.map(q => q.o), m); else elegir(S.cual); motor.pos = Math.min(m.antes.pos, S.r.fin); motor.bucle = m.antes.bucle; botones(); }
 function pintarMesa(arriba) {
   const m = S.m, y = $('hojaInf').scrollTop, q = m.quedan(), oc = [...m.ocultas].sort((a, b) => a - b);
   mostrar(S.c.titulo, `<p>Escucha y oculta las que no te sirvan. Con las que queden haces tu pista.</p><button class="gr" id="mOir" data-a="mTodas"></button>
-  ${m.ps.map((p, i) => { if (m.ocultas.has(i)) return ''; const n = esc(P.nombre(p, i)), o = m.suena(i), [t, k] = P.CABE(m, i); return `<div class="pista${o ? '' : ' callada'}"><button class="mudo" data-a="mMudo" data-i="${i}" aria-label="${o ? 'Callar' : 'Hacer sonar'} ${n}">${o ? '🔊' : '🔇'}</button><button class="nom" data-a="mUna" data-i="${i}">${P.esGuitarra(p) ? '🎸' : '🎵'} ${n}<small class="${k}">${esc(t)}</small></button><div class="mini" data-a="mMini" data-i="${i}" role="img" aria-label="Dónde suena ${n}. Toca para oír desde ahí"><svg viewBox="0 0 90 100" preserveAspectRatio="none"><path d="${m.barras[i]}"/></svg><i></i></div><button data-a="mSola" data-i="${i}" aria-pressed="${m.sola === i}">🎧 Sola</button><button data-a="mMel" data-i="${i}" aria-pressed="${m.melodia === i}">⭐ Melodía</button><button data-a="mOcultar" data-i="${i}">✕ Ocultar</button></div>`; }).join('')}
+  ${m.ps.map((p, i) => { if (m.ocultas.has(i)) return ''; const n = esc(P.nombre(p, i)), o = m.suena(i), [t, k] = P.CABE(m, i); return `<div class="pista${o ? '' : ' callada'}"><button class="mudo" data-a="mMudo" data-i="${i}" aria-label="${o ? 'Callar' : 'Hacer sonar'} ${n}">${o ? '🔊' : '🔇'}</button><button class="nom" data-a="mUna" data-i="${i}">${P.esGuitarra(p) ? '🎸' : '🎵'} ${n}<small class="${k}">${esc(t)}</small></button><div class="mini" data-a="mMini" data-i="${i}" role="img" aria-label="Dónde suena ${n}. Toca para oír desde ahí"><svg viewBox="0 0 90 100" preserveAspectRatio="none"><path d="${m.barras[i]}"/></svg><i></i></div><label class="vol"><span>Volumen</span><input type="range" min="20" max="150" step="10" value="${Math.round(m.vol[i] * 100)}" data-vol="${i}" aria-label="Volumen de ${n}"><output>${Math.round(m.vol[i] * 100)}%</output></label><button data-a="mSola" data-i="${i}" aria-pressed="${m.sola === i}">🎧 Sola</button><button data-a="mMel" data-i="${i}" aria-pressed="${m.melodia === i}">⭐ Melodía</button><button data-a="mOcultar" data-i="${i}">✕ Ocultar</button></div>`; }).join('')}
   ${oc.length ? `<h3>Ocultas</h3><p>Toca una para volver a mostrarla.</p><div class="dos">${oc.map(i => `<button data-a="mVer" data-i="${i}">${esc(P.nombre(m.ps[i], i))}</button>`).join('')}</div>` : ''}
   <button class="gr cian" data-a="mJuntas">👁 Ver sus tablaturas juntas</button><p>Toca el nombre de una pista para ver solo su tablatura. ⭐ Melodía es la que lleva el canto: en tu pista final nunca se quita.</p>${FIRMA}
   <div class="pie"><button class="gr lleno" data-a="mFinal"${q.length ? '' : ' disabled'}>🎸 Hacer mi pista final (${q.length} ${q.length === 1 ? 'pista' : 'pistas'})</button></div>`, true);
@@ -148,7 +151,7 @@ async function tocaMesa(a, i, e) {
   if (a === 'mMini') { const b = e.target.closest('.mini').getBoundingClientRect(); if (m.sola >= 0 && m.sola !== i || !m.suena(i)) { m.sola = i; pintarMesa(); } motor.mezcla(); return oirMesa(Math.max(0, Math.min(m.fin - 100, (e.clientX - b.left) / b.width * m.fin))); }
   if (a === 'mUna') { const p = m.ps[i]; let k = S.op.findIndex(o => o.p === p); if (k < 0) k = S.op.push({ p, n: P.nombre(p, i) }) - 1; cerrarMesa(true); $('hojaInf').close(); return elegir(k); }
   if (a === 'mJuntas') { const q = m.quedan(); if (!q.length) return avisar('No queda ninguna pista'); if (q.length === 1) return tocaMesa('mUna', q[0]); if (q.length > 4) return avisar(`Son ${q.length} pistas: no se leerían bien. Oculta o calla hasta que queden 4`, 7000); cerrarMesa(true); $('hojaInf').close(); return verJuntas(q, m); }
-  if (a === 'mFinal') { const q = m.quedan(); if (q.length === 1) return tocaMesa('mUna', q[0]); const im = m.buscaMelodia(q); motor.parar(); return mostrar('¿Cómo hago tu pista?', `<p>Voy a unir <b>${q.map(i => esc(P.nombre(m.ps[i], i))).join(' + ')}</b> en una sola guitarra.</p><p>⭐ La melodía la lleva <b>${esc(P.nombre(m.ps[im], im))}</b>.</p>${P.NIVELES.map(([n, d], k) => `<div class="fila"><button class="n" data-a="mNivel" data-i="${k}">🎸 ${n}<small>${d}</small></button><button class="cian pild" data-a="mNivel" data-i="${k}">Hacer</button></div>`).join('')}<button class="gr" data-a="mVolver">Volver a las pistas</button>`, true); }
+  if (a === 'mFinal') { const q = m.quedan(); if (q.length === 1) return tocaMesa('mUna', q[0]); const im = m.buscaMelodia(q); motor.parar(); return mostrar('¿Cómo hago tu pista?', `<p>Voy a unir <b>${q.map(i => esc(P.nombre(m.ps[i], i))).join(' + ')}</b> en una sola guitarra.</p><p>⭐ La melodía la lleva <b>${esc(P.nombre(m.ps[im], im))}</b>.</p>${[3, 0, 1, 2].filter(k => k < 3 || P.conRitmo(S.c)).map(k => [k, ...P.NIVELES[k]]).map(([k, n, d]) => `<div class="fila"><button class="n" data-a="mNivel" data-i="${k}">🎸 ${n}<small>${d}</small></button><button class="cian pild" data-a="mNivel" data-i="${k}">Hacer</button></div>`).join('')}<button class="gr" data-a="mVolver">Volver a las pistas</button>`, true); }
   if (a === 'mVolver') return pintarMesa(true);
   if (a === 'mNivel') return hacerFinal(i);
   if (a === 'mMudo') { if (m.sola >= 0) { const s = m.sola; m.sola = -1; if (s !== i) m.mudas.delete(i); } else if (!m.mudas.delete(i)) m.mudas.add(i); }
@@ -159,8 +162,8 @@ async function tocaMesa(a, i, e) {
   anotar(); motor.mezcla(); pintarMesa();
 }
 async function hacerFinal(n) {
-  const m = S.m, id = S.id, q = m.quedan(), f = { p: q, m: m.buscaMelodia(q), n }, k = JSON.stringify(f), p = P.unir(S.c, f.p, f.m, n); if (!p) return avisar('La pista de la melodía no trae notas');
-  const e = anotar([f, ...(elec(id)?.finales || []).filter(x => JSON.stringify(x) !== k)].slice(0, 5)); cerrarMesa(true); $('hojaInf').close(); S.op = [{ p, n: p.nombre }, ...S.op.filter(o => o.n !== p.nombre)].filter((o, i) => !o.p.final || i < 5); elegir(0);
+  const m = S.m, id = S.id, q = m.quedan(), f = { p: q, m: m.buscaMelodia(q), n, v: q.map(i => m.vol[i]) }, cual = x => JSON.stringify([x.p, x.m, x.n]), k = cual(f), p = P.unir(S.c, f.p, f.m, n, f.v); if (!p) return avisar(n === 3 ? 'No encontré acordes claros en esas pistas. Prueba con «Completo»' : 'La pista de la melodía no trae notas', 7000);
+  const e = anotar([f, ...(elec(id)?.finales || []).filter(x => cual(x) !== k)].slice(0, 5)); cerrarMesa(true); $('hojaInf').close(); S.op = [{ p, n: p.nombre }, ...S.op.filter(o => o.n !== p.nombre)].filter((o, i) => !o.p.final || i < 5); elegir(0);
   let ok = true; const z = (await G.lista()).find(c => c.id === id); if (z) ok = await G.guardar({ ...z, mesa: e, fecha: Date.now() });
   avisar(ok ? 'Tu pista final está lista y guardada. La encuentras también en «Sonido»' : 'Tu pista final está lista, pero no hubo espacio para guardarla', 7000);
 }
@@ -168,8 +171,32 @@ function verJuntas(q, m) {
   S.r = preparar(S.c, m.ps[q[0]]); S.juntas = q.map((i, k) => ({ i, n: P.nombre(m.ps[i], i), c: k ? { ...S.c, letra: [] } : S.c, r: k ? preparar(S.c, m.ps[i]) : S.r }));
   const ns = S.juntas.flatMap(j => j.r.notas).sort((a, b) => a.t - b.t || a.m - b.m); S.r = { ...S.r, notas: ns, G: grupos(ns).map(g => ({ ...g, d: Math.max(...g.n.map(n => n.d)) })), golpes: [], fin: m.fin }; S.hk = S.rk = S.gk = null; const v = motor.vel, calla = new Set();
   motor.poner(S.c, S.r, [], S.juntas.map(j => j.r)); motor.vel = v; motor.oye = k => !calla.has(k); S.juntas.forEach((j, k) => { j.o = j.i; j.i = k; });
-  S.juntas.calla = calla; $('datos').textContent = `${q.length} pistas juntas · ${Math.round(motor.bpm(0))} BPM`; voces(); botones(); pinta();
+  motor.vol = k => m.vol[q[k]]; S.juntas.calla = calla; $('datos').textContent = `${q.length} pistas juntas · ${Math.round(motor.bpm(0))} BPM`; voces(); botones(); pinta();
 }
+// —— Partituras que ya están guardadas en el celular ——
+let enCarp = null; const LUG = d => d.replace(/^Download(?=\/|$)/, 'Descargas').replace(/^Documents(?=\/|$)/, 'Documentos').replace(/^Music(?=\/|$)/, 'Música') || 'Memoria del celular', cuantos = l => K.deTipo(l).map(([t, n]) => `${n} ${t}`).join(' · ');
+async function verCarpetas(nueva) {
+  enCarp = null; if (!K.permiso()) return mostrar('Partituras de mi celular', '<p>Para encontrar tus partituras, Android pide un permiso que solo tú puedes dar.</p><p>1. Toca el botón de abajo.<br>2. En la pantalla que se abre, <b>enciende el interruptor</b> de Fingerstyle JAT.<br>3. Regresa con la flecha de atrás: la búsqueda empieza sola.</p><p>Android lo llama «acceso a todos los archivos». La aplicación solo busca y lee partituras: no cambia, borra ni envía nada.</p><button class="gr lleno" data-a="permiso">Dar permiso</button>');
+  if (G.JAT && (!K.hay || nueva)) { mostrar('Partituras de mi celular', '<p id="kBusca">Buscando en tus carpetas…</p><progress></progress>'); await K.buscar(); if (!$('hojaInf').open || !$('kBusca')) return; }
+  if (!K.hay) return $('archivoCarp').click();
+  const [l, u] = ordenCarp();
+  mostrar(`Partituras de mi ${G.JAT || MOVIL ? 'celular' : 'computadora'}`, (l.length ? `<p>Encontré <b>${K.hay.length} ${K.hay.length === 1 ? 'partitura' : 'partituras'}</b>. Toca una carpeta para ver lo que tiene.</p>${l.length > 1 ? `<div class="fila"><button class="n" data-a="verCarp" data-i="-1">🎼 Todas juntas<small>${cuantos(K.hay)}</small></button></div>` : ''}${l.map((x, i) => filaCarp(x, i, u)).join('')}` : '<p>No encontré partituras. Tienen que ser MusicXML, MIDI o Guitar Pro (los PDF no sirven).</p>') + `<button class="gr" data-a="otraCarp">${G.JAT ? 'Buscar otra vez' : 'Escoger otra carpeta'}</button><button class="gr" data-a="canciones">Volver a Canciones</button>`);
+}
+// Como en un reproductor de música: las carpetas salen ahí mismo, en «Canciones», y se refrescan solas
+const filaCarp = ([d, x], i, u) => `<div class="fila"><button class="n" data-a="verCarp" data-i="${i}">📁 ${esc(LUG(d))}<small>${cuantos(x)}${d === u ? ' · la última que abriste' : ''}</small></button></div>`;
+function ordenCarp() { const l = K.carpetas(), u = G.pref('carpeta'), k = l.findIndex(([d]) => d === u); if (k > 0) l.unshift(...l.splice(k, 1)); S.carps = l; return [l, u]; }
+async function enCanciones() {
+  const pon = () => { const d = $('kCarp'); if (!d) return; if (!K.hay) { d.innerHTML = K.permiso() && G.JAT ? '<p>Buscando partituras en tu celular…</p>' : `<button class="gr cian" data-a="carpeta">📁 Mostrar mis carpetas</button><p>Encuentra los archivos MusicXML, MIDI y Guitar Pro que ya tienes guardados.</p>`; return; }
+    const [l, u] = ordenCarp(), M = 6; d.innerHTML = l.slice(0, M).map((x, i) => filaCarp(x, i, u)).join('') + `<button class="gr" data-a="carpeta">${l.length > M ? `Ver las ${l.length} carpetas` : l.length ? 'Ver todas las partituras' : 'No encontré partituras: buscar otra vez'}</button>`; };
+  pon(); if (G.JAT && K.permiso()) { await K.buscar(); pon(); }
+}
+function verCarpeta(i) { enCarp = i < 0 ? ['Todas juntas', K.hay] : S.carps[i]; if (i >= 0) G.pref('carpeta', enCarp[0]); mostrar(i < 0 ? enCarp[0] : LUG(enCarp[0]), `<input type="search" id="kFiltro" placeholder="Buscar por nombre" aria-label="Buscar por nombre" autocomplete="off"><p>Las más nuevas van primero. Toca una para abrirla.</p><div id="kLista"></div><button class="gr" data-a="canciones">Volver a Canciones</button>`); listaCarp(''); }
+function listaCarp(q) {
+  const lim = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), ps = lim(q).split(/\s+/).filter(Boolean), l = enCarp[1].filter(x => { const n = lim(x.n); return ps.every(p => n.includes(p)); }), M = 150;
+  $('kLista').innerHTML = l.slice(0, M).map(x => `<div class="fila"><button class="n" data-a="abrirCarp" data-i="${enCarp[1].indexOf(x)}">${esc(sinExt(x.n))}<small>${K.clase(x.n)} · ${new Date(x.t).toLocaleDateString('es')}</small></button></div>`).join('') + (l.length > M ? `<p>Hay ${l.length - M} más: escribe parte del nombre para encontrarlas.</p>` : l.length ? '' : '<p>Ninguna se llama así.</p>');
+}
+async function abrirCarp(x) { avisar('Abriendo ' + x.n + '…', 20000); const { ya, f } = await K.traer(x); if (!ya) return subir([f]); await abrirBytes(ya.bytes, ya.nombre, ya.id, ya.c); $('hojaInf').close(); avisar('Lista para tocar'); }
+window.JATvuelve = () => { if ($('hojaInf').open && document.querySelector('[data-a=permiso]') && K.permiso()) verCanciones(); }; // regresó de dar el permiso
 const nBar = t => S.c.bars.findIndex(b => t < b.t + b.len);
 function verAnalisis() {
   const r = S.r, c = S.c, vistos = new Map(); for (const a of r.acordes) if (a.r >= 0 && !vistos.has(a.n)) vistos.set(a.n, a);
@@ -270,11 +297,14 @@ $('bAtras').onclick = () => { S.pisada = null; motor.ir(motor.bucle ? motor.bucl
 const vel = async d => { await motor.velocidad(Math.round((motor.vel + d) * 20) / 20); botones(); }; $('bLento').onclick = () => vel(-.05); $('bRapido').onclick = () => vel(.05);
 $('voces').onclick = e => { const b = e.target.closest('.voz'); if (!b) return; if (S.juntas) { const k = +b.dataset.j; S.juntas.calla.delete(k) || S.juntas.calla.add(k); motor.mezcla(); voces(); return pinta(); } const v = b.dataset.v; motor.voz[v] = !motor.voz[v]; b.setAttribute('aria-pressed', motor.voz[v]); };
 $('hCerrar').onclick = () => $('hojaInf').close(); $('hojaInf').onclick = e => { if (e.target === $('hojaInf')) $('hojaInf').close(); };
-$('hCuerpo').onchange = e => { const t = e.target; if (t.id === 'sBanda') motor.banda = t.checked; else if (t.id === 'sMetro') motor.metro = t.checked; else if (t.id === 'sCuenta') G.pref('cuenta', cuenta = t.checked); else if (t.id === 'sSube') motor.sube = t.checked; else if (t.dataset.g) { const o = motor.on; motor.parar(); G.pref('guitarra', t.dataset.g); guitarraDe(t.dataset.g); if (o) motor.tocar().catch(() => avisar('No se pudo cargar el sonido. Revisa el internet')); } else if (t.dataset.m) { const o = motor.on; motor.parar(); motor.modo = t.dataset.m; if (motor.compara) { motor.compara = false; motor.bucle = null; botones(); } if (o) motor.tocar(); } else if (t.dataset.p) { elegir(+t.dataset.p); verSonido(); } };
+$('archivoCarp').onchange = async e => { const l = [...e.target.files]; e.target.value = ''; await K.deInput(l); verCarpetas(); };
+$('hCuerpo').oninput = e => { if (e.target.id === 'kFiltro') return listaCarp(e.target.value); const i = e.target.dataset.vol; if (!i || !S.m) return; S.m.vol[i] = e.target.value / 100; e.target.nextElementSibling.textContent = e.target.value + '%'; motor.mezcla(); };
+$('hCuerpo').onchange = e => { const t = e.target; if (t.dataset.vol) { if (S.m) anotar(); } else if (t.id === 'sBanda') motor.banda = t.checked; else if (t.id === 'sMetro') motor.metro = t.checked; else if (t.id === 'sCuenta') G.pref('cuenta', cuenta = t.checked); else if (t.id === 'sSube') motor.sube = t.checked; else if (t.dataset.g) { const o = motor.on; motor.parar(); G.pref('guitarra', t.dataset.g); guitarraDe(t.dataset.g); if (o) motor.tocar().catch(() => avisar('No se pudo cargar el sonido. Revisa el internet')); } else if (t.dataset.m) { const o = motor.on; motor.parar(); motor.modo = t.dataset.m; if (motor.compara) { motor.compara = false; motor.bucle = null; botones(); } if (o) motor.tocar(); } else if (t.dataset.p) { elegir(+t.dataset.p); verSonido(); } };
 $('hCuerpo').onclick = async e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = b.dataset.i;
   try {
     if (S.m && a[0] === 'm' && a !== 'mel') return await tocaMesa(a, i, e); if (a === 'pistas') return abrirMesa();
+    if (a === 'carpeta') return await verCarpetas(); if (a === 'otraCarp') return G.JAT ? await verCarpetas(true) : $('archivoCarp').click(); if (a === 'verCarp') return verCarpeta(+i); if (a === 'abrirCarp') return await abrirCarp(enCarp[1][i]); if (a === 'permiso') return G.JAT.pedirArchivos(); if (a === 'canciones') return await verCanciones();
     if (a === 'subir') $('archivo').click(); else if (a === 'rest') $('archivoResp').click();
     else if (a === 'demo') { poner(DEMOS.find(d => d.id === i).hacer(), i); $('hojaInf').close(); }
     else if (a === 'abrir') { const c = (await G.lista()).find(c => c.id === i); await abrirBytes(c.bytes, c.nombre, i, c.c); $('hojaInf').close(); }

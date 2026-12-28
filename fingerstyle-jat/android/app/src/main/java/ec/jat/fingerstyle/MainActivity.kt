@@ -45,6 +45,7 @@ class MainActivity : Activity() {
         if (b == null) recibir(intent)
         w.loadUrl("https://$CASA/index.html"); Actualizador.buscar(this, true)
     }
+    override fun onResume() { super.onResume(); w.evaluateJavascript("window.JATvuelve&&JATvuelve()", null) }
     override fun onStart() { super.onStart(); Taller.seguir(this) }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); recibir(i) }
     override fun onActivityResult(q: Int, r: Int, d: Intent?) {
@@ -60,6 +61,7 @@ class MainActivity : Activity() {
             ".." in p -> null
             p.startsWith("pistas/") -> File(Taller.casa(this), p.removePrefix("pistas/")).inputStream()
             p.startsWith("recibidos/") -> File(recibidos, p.removePrefix("recibidos/")).inputStream()
+            p.startsWith("carpeta/") -> hallados.getOrNull(p.removePrefix("carpeta/").toIntOrNull() ?: -1)?.inputStream()
             else -> assets.open("web/$p")
         } } catch (e: java.io.IOException) { null }
         val t = tipo(p); val c = if (t.startsWith("text") || t.endsWith("json") || t.endsWith("xml")) "utf-8" else null
@@ -74,6 +76,22 @@ class MainActivity : Activity() {
             val n = contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "Cancion.mp3"
             val t = File(recibidos, ".tmp"); contentResolver.openInputStream(u)!!.use { e -> FileOutputStream(t).use { e.copyTo(it) } }; t.renameTo(File(recibidos, n.replace(Regex("[/\\\\%#?]"), " ").replace("..", ".")))
         } catch (e: Exception) { android.util.Log.w("FSJAT", "recibir", e); runOnUiThread { android.widget.Toast.makeText(this, "No pude recibir esa canción. Ábrela con «Subir una canción»", android.widget.Toast.LENGTH_LONG).show() } } }.start()
+    }
+
+    // —— Partituras que ya están en el celular: solo se listan y se leen ——
+    private val hallados = java.util.concurrent.CopyOnWriteArrayList<File>(); private val numeroDe = HashMap<String, Int>() // cada archivo conserva su número aunque se vuelva a buscar
+    private val partitura = Regex("(?i).*\\.(gp|gp3|gp4|gp5|gpx|mid|midi|kar|musicxml|mxl|xml)")
+    private fun permiso() = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager() else checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    private fun esMusica(f: File) = !f.name.endsWith(".xml", true) || try { f.inputStream().use { e -> val b = ByteArray(4096); val n = e.read(b); n > 0 && Regex("score-(partwise|timewise)").containsMatchIn(String(b, 0, n)) } } catch (e: Exception) { false }
+    @Synchronized private fun buscar() {
+        val nuevos = ArrayList<File>(); var van = 0; val j = org.json.JSONArray()
+        // la memoria del celular y, si tiene, la tarjeta
+        val raices = getExternalFilesDirs(null).filterNotNull().map { File(it.path.substringBefore("/Android/")) }.distinct()
+        for (r in raices) r.walkTopDown().maxDepth(9).onEnter { !it.name.startsWith(".") && !(it.name == "Android" && it.parentFile == r) }.onFail { _, _ -> }
+            .filter { it.isFile && !it.name.startsWith(".") && partitura.matches(it.name) && it.length() in 1..40_000_000 && esMusica(it) }.take(5000 - van).forEach { f ->
+                van++; val k = numeroDe.getOrPut(f.path) { nuevos += f; hallados.size + nuevos.size - 1 }; j.put(org.json.JSONArray(listOf((if (r == raices[0]) "" else "Tarjeta de memoria/") + f.parentFile!!.path.removePrefix(r.path).trimStart('/'), f.name, f.length(), f.lastModified(), k)))
+            }
+        hallados.addAll(nuevos); runOnUiThread { w.evaluateJavascript("JATcarpeta($j)", null) }
     }
 
     /** Lo que la pantalla le puede pedir a Android. */
@@ -94,6 +112,12 @@ class MainActivity : Activity() {
             r.openOutputStream(u)!!.use { s -> tmp.inputStream().use { it.copyTo(s) } }; viejas.forEach { try { r.delete(it, null, null) } catch (e: Exception) {} }
             r.update(u, ContentValues().apply { put("is_pending", 0); put("_display_name", nombre) }, null, null); tmp.delete(); true
         } catch (e: Exception) { android.util.Log.w("FSJAT", "guardar", e); false }
+        @JavascriptInterface fun permisoArchivos() = permiso()
+        @JavascriptInterface fun pedirArchivos() = runOnUiThread {
+            if (Build.VERSION.SDK_INT < 30) requestPermissions(arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE), 3)
+            else try { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))) } catch (e: Exception) { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
+        }
+        @JavascriptInterface fun buscarArchivos() { Thread { try { buscar() } catch (e: Exception) { android.util.Log.w("FSJAT", "buscar", e); runOnUiThread { w.evaluateJavascript("JATcarpeta([])", null) } } }.start() }
         @JavascriptInterface fun trabajos() = Taller.lista(this@MainActivity)
         @JavascriptInterface fun pausar(si: Boolean) = Taller.pausar(this@MainActivity, si)
         @JavascriptInterface fun quitar(id: String) = Taller.quitar(this@MainActivity, id)

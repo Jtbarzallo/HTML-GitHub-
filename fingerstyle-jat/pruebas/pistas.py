@@ -4,8 +4,8 @@ def vl(n):
     b=[n&127];n>>=7
     while n:b.insert(0,n&127|128);n>>=7
     return bytes(b)
-def midi(ruta,pistas,bpm=100):
-    T=[b'\x00\xff\x51\x03'+int(6e7/bpm).to_bytes(3,'big')+b'\x00\xff\x2f\x00']
+def midi(ruta,pistas,bpm=100,num=4):
+    T=[b'\x00\xff\x58\x04'+bytes([num,2,24,8])+b'\x00\xff\x51\x03'+int(6e7/bpm).to_bytes(3,'big')+b'\x00\xff\x2f\x00']
     for ch,(nom,prog,ns) in enumerate(pistas):
         ch=9 if prog<0 else ch if ch<9 else ch+1;ev=[]
         for t,d,m,v in ns:ev+=[(t,1,bytes([144|ch,m,v])),(t+d,0,bytes([128|ch,m,0]))]
@@ -23,8 +23,17 @@ def cancion(n):  # la menor, sol, fa, mi
         baj+=[(t,900,a[0]-24,90),(t+960,900,a[0]-17,85)];cu+=[(t,1900,m+12,60) for m in a];bat+=[(t+k*240,60,42 if k%2 else 36,80) for k in range(8)]
     return {'dos':[('Alto',65,voz),('Piano',0,pia)],'banda':[('Flauta',73,voz),('Piano',0,pia),('Bajo',33,baj),('Cuerdas',48,cu),('Bateria',-1,bat),('Flauta copia',73,voz)],
       'densa':[(f'Teclado {i}',i*7,[(t*60,55,r.randint(28,96),r.randint(20,120)) for t in range(3000) for _ in range(2)]) for i in range(12)]}[('dos','banda','densa')[n]]
+def conguitarra(ruta,L,pat):  # guitarra que rasguea siempre igual, también debajo de la voz
+    A=[(57,60,64),(55,59,62),(53,57,60),(52,56,59)];r=random.Random(4);v=[];g=[];b=[]
+    for c in range(32):
+        t=c*L;a=A[c%4]
+        if 4<=c%16<14:v+=[(t+k*480,450,r.choice([69,71,72,74,76]),95) for k in range(L//480)]
+        for u in pat:g+=[(t+u+j*4,200,m,85) for j,m in enumerate((a[0]-12,a[0],a[1],a[2],a[0]+12))]
+        b.append((t,900,a[0]-24,90))
+    midi(ruta,[('Voz',53,v),('Guitarra acustica',25,g),('Bajo',33,b)],104,L//480)
 out=sys.argv[1];os.makedirs(out,exist_ok=True);F=[]
 for i,n in enumerate(('dos','banda','densa')):F.append(f'{out}/{n}.mid');midi(F[-1],cancion(i))
+for n,L,q in(('rasgueo',1920,[0,360,720,960,1320,1680]),('vals',1440,[0,480,720,960,1200])):F.append(f'{out}/{n}.mid');conguitarra(F[-1],L,q)
 F+=sys.argv[2:]
 if os.environ.get('SOLO_ARCHIVOS'):sys.exit()
 from playwright.async_api import async_playwright
@@ -53,6 +62,8 @@ async def main():
             await q.click('#mOir');await q.wait_for_function('FSJ.motor.on');await q.wait_for_timeout(900);todo=await nivel();ok(todo>.01,f'{n}: suenan todas {todo:.3f}')
             await q.click('[data-a=mMudo][data-i="0"]');await q.click('[data-a=mMudo][data-i="1"]');await q.wait_for_timeout(700);z=await nivel();ok(z<todo*.16,f'{n}: calladas las dos, silencio {z:.4f}')
             await q.click('[data-a=mMudo][data-i="0"]');await q.wait_for_timeout(900);z=await nivel();ok(z>.01,f'{n}: vuelve una {z:.3f}');await foto('2')
+            await J("(()=>{const r=document.querySelector('[data-vol=\"0\"]');r.value=20;r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}))})()");await q.wait_for_timeout(900);y=await nivel();ok(y<z*.55 and await J("JSON.parse(localStorage['fsj-mesa-'+FSJ.S.id]).vol[0]")==.2,f'{n}: baja el volumen {z:.3f} a {y:.3f} y se guarda')
+            await J("(()=>{const r=document.querySelector('[data-vol=\"0\"]');r.value=100;r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}))})()")
             await q.click('[data-a=mSola][data-i="1"]');await q.wait_for_timeout(700);ok('Piano' in await q.inner_text('#mOir') and await nivel()>.01,n+': Piano sola suena aunque estaba callada')
             await q.click('#mOir');ok(not await J('FSJ.motor.on'),n+': se detiene');await q.click('[data-a=mMudo][data-i="1"]')
             await q.click('[data-a=mMini][data-i="0"]');await q.wait_for_function('FSJ.motor.on');x=await J('FSJ.motor.ahora()/FSJ.S.m.fin');ok(.45<x<.56,f'{n}: toca desde donde pongo el dedo {x:.2f}')
@@ -61,7 +72,7 @@ async def main():
             await q.click('.voz >> nth=0');await q.click('.voz >> nth=1');await q.wait_for_timeout(700);z=await nivel();ok(z<.01,f'{n}: juntas, calladas las dos {z:.4f}');await q.click('.voz >> nth=0');await q.click('.voz >> nth=1');await q.click('#bTocar');await q.click('#bSig')
             tapa=await J("[...document.querySelectorAll('body>header button,body>section button,nav button')].filter(b=>{const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.width&&!b.disabled&&!(b===e||b.contains(e))}).map(b=>b.id||b.dataset.v||b.dataset.j)");ok(not tapa,f'{n}: botones a la vista {tapa}')
             await q.click('#bPistas');await q.click('#hCerrar');await q.wait_for_timeout(200);ok(await J('!!FSJ.S.juntas'),n+': al cerrar vuelve a las juntas')
-            await q.click('#bPistas');await q.click('[data-a=mFinal]');await q.wait_for_timeout(150);await foto('4-nivel');await q.click('.n[data-a=mNivel][data-i="0"]');await q.wait_for_timeout(500);await foto('5-final')
+            await q.click('#bPistas');await q.click('[data-a=mFinal]');await q.wait_for_timeout(150);await foto('4-nivel');await q.click('.n[data-a=mNivel][data-i="3"]');await q.wait_for_timeout(500);await foto('5-final')
             ok(await J("FSJ.S.op[0].p.final&&FSJ.S.cual===0&&!FSJ.S.juntas"),n+': pista final abierta');await q.click('#bTocar');await q.wait_for_function('FSJ.motor.on');await q.wait_for_timeout(3600);ok(await nivel()>.01,n+': la final suena');await foto('6-final');await q.click('#bTocar');await q.evaluate("document.getElementById('aviso').hidePopover()")
             tapa=await J("[...document.querySelectorAll('body>header button,body>section button,nav button')].filter(b=>{const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.width&&!b.disabled&&!(b===e||b.contains(e))}).map(b=>b.id||b.dataset.v)");ok(not tapa,f'{n}: botones a la vista {tapa}')
             nf=await J('FSJ.S.r.notas.length');await q.reload();await q.wait_for_timeout(1200);ok(await J('FSJ.S.op[0].p.final&&FSJ.S.r.notas.length')==nf,n+': al volver a abrir sigue ahí')
