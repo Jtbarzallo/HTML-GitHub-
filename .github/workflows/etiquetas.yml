@@ -1,0 +1,29 @@
+name: Etiquetas JAT
+on:
+  push: { branches: [ main ], paths: [ "etiquetas-jat/index.html", "etiquetas-jat/windows/**", ".github/workflows/etiquetas.yml" ] }
+  workflow_dispatch:
+jobs:
+  probar:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults: { run: { shell: powershell, working-directory: etiquetas-jat } }
+    env: { PYTHONIOENCODING: utf-8, LNK: 'C:\Users\Handres\Desktop\Etiquetas JAT.lnk' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar igual que en la computadora de Jorge
+        run: |
+          $d='C:\Users\Handres\Desktop\accesos directos\Etiquetas JAT programa'; mkdir $d | Out-Null
+          copy windows\EtiquetasJAT.ps1,windows\EtiquetasJAT.ico,index.html $d
+          $s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:LNK)
+          $s.TargetPath='C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'; $s.WorkingDirectory=$d
+          $s.Arguments='-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+$d+'\EtiquetasJAT.ps1"'
+          $s.IconLocation="$d\EtiquetasJAT.ico,0"; $s.WindowStyle=7; $s.Description='Etiquetas JAT'; $s.Save()
+          Write-Host ('LNK64:'+[Convert]::ToBase64String([IO.File]::ReadAllBytes($env:LNK)))
+          Get-PrinterDriver | ft Name
+          Add-PrinterPort 'C:\zebra.pdf'; Add-Printer 'ZDesigner PRUEBA' -DriverName 'Microsoft Print To PDF' -PortName 'C:\zebra.pdf'
+          pip install -q playwright pymupdf
+      - name: Pruebas duras
+        run: python windows\probar.py 'C:\Users\Handres\Desktop\accesos directos\Etiquetas JAT programa'
+      - name: Fotos
+        if: always()
+        run: foreach($f in 'hoja.png','pantalla.png'){ if(Test-Path $f){ Write-Host ("IMG:${f}:"+[Convert]::ToBase64String([IO.File]::ReadAllBytes($f))) } }

@@ -1,0 +1,55 @@
+"""Prueba dura en Windows real: abre con el acceso directo, imprime en una "Zebra" de mentira que sale a PDF y mide lo impreso."""
+import os,time,json,subprocess,urllib.request as U,sys
+from playwright.sync_api import sync_playwright as P
+import pymupdf
+B='http://localhost:8765'; D=sys.argv[1]; PDF=r'C:\zebra.pdf'; mal=0
+def ok(n,c,x=''):
+    global mal; mal+=not c; print('OK ' if c else 'MAL',n,x,flush=True)
+def http(m,r,b=None,o=None):
+    q=U.Request(B+r,data=b,method=m,headers={'Origin':o} if o else {})
+    try: z=U.urlopen(q,timeout=60); return z.status,z.read().decode()
+    except U.HTTPError as e: return e.code,e.read().decode()
+os.startfile(os.environ['LNK'])
+for _ in range(60):
+    try: http('GET','/estado'); break
+    except Exception: time.sleep(1)
+e=json.loads(http('GET','/estado')[1]); print(e); ok('encuentra la Zebra','ZDesigner PRUEBA' in e['zebras'])
+ok('otra página no puede imprimir',http('POST','/imprimir',b'x','https://otra.com')[0]==500)
+ok('no regala otros archivos',http('GET','/datos.json')[0]==404)
+ok('datos dañados no entran',http('POST','/datos',b'{"a":1}',B)[0]==500)
+def leer_pdf(n):
+    for _ in range(60):
+        try:
+            d=pymupdf.open(PDF)
+            if len(d)==n: return d
+        except Exception: pass
+        time.sleep(1)
+    return None
+with P() as p:
+    b=p.chromium.launch(channel='msedge'); g=b.new_page(viewport={'width':1000,'height':1300}); er=[]; g.on('pageerror',lambda x:er.append(str(x)))
+    viejo=dict(ancho=50,alto=25,subir=0,historial=[dict(t='CENTRO 10 CAJAS',f='x')],ultimos=[dict(n='CENTRO',h=10)])
+    # la primera vez: pedidos traídos de la página web
+    from urllib.parse import quote
+    g.goto(B+'/#d='+quote(json.dumps(viejo))); g.wait_for_timeout(1500)
+    ok('trae los pedidos de antes','CENTRO' in g.inner_text('#locales') and os.path.exists(D+r'\datos.json')); ok('dice qué Zebra','ZDesigner PRUEBA' in g.inner_text('#lista')); ok('sin ayuda de configurar',not g.is_visible('#ayuda'))
+    def imprime(t,n):
+        if os.path.exists(PDF): os.remove(PDF)
+        g.fill('#texto',t); g.click('#imprimir'); g.wait_for_function("/Listo|No |Zebra est|Error|error/.test(aviso.textContent)&&!imprimir.disabled",timeout=120000)
+        print(t,'=>',g.inner_text('#aviso')); return leer_pdf(n)
+    d=imprime('CENTRO 10 MÁS',5); ok('5 etiquetas, 11 al 20',bool(d))
+    if d:
+        pg=d[0]; px=pg.get_pixmap(dpi=300,colorspace='gray'); px.save('hoja.png'); w,h=px.width,px.height; s=px.samples; st=px.stride
+        fil=[y for y in range(h) if min(s[y*st:y*st+w])<128]; col=[x for x in range(w) if min(s[x:h*st:st])<128]; mm=25.4/300
+        izq,der,arr,aba=col[0]*mm,(w-col[-1])*mm,fil[0]*mm,fil[-1]*mm; print('hoja mm',w*mm,h*mm,'izq',izq,'der',der,'arriba',arr,'abajo',aba)
+        ok('centrado a lo ancho',abs(izq-der)<1.5); ok('cabe en 50 mm',col[-1]*mm-izq<50); ok('pegado arriba',2<arr<8 and aba<25)
+    ok('guarda el último número',json.load(open(D+r'\datos.json',encoding='utf-8'))['ultimos'][0]['h']==20)
+    r=subprocess.run(['powershell','-c',"Test-Path (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Respaldo Etiquetas JAT.json')"],capture_output=True,text=True).stdout; ok('respaldo en Documentos','True' in r)
+    g.screenshot(path='pantalla.png')
+    g.evaluate('localStorage.clear()'); g.reload(); g.wait_for_timeout(1000); ok('sobrevive a borrar el navegador',g.input_value('#h0')=='20')
+    t=time.time(); d=imprime('QUICENTRO SHOPPING SUR 400 CAJAS\nBATAN 3 CAJAS',202); ok('pedido grande y dos locales',bool(d),f'{time.time()-t:.0f}s')
+    subprocess.run(['powershell','-c',"Remove-Printer 'ZDesigner PRUEBA'"]); g.fill('#texto','MALL 4 CAJAS'); g.click('#imprimir'); g.wait_for_timeout(4000)
+    ok('sin Zebra avisa y no cuenta','No encuentro' in g.inner_text('#aviso') and 'MALL' not in open(D+r'\datos.json',encoding='utf-8').read(),g.inner_text('#aviso'))
+    os.startfile(os.environ['LNK']); time.sleep(6); ok('abrir dos veces no daña',http('GET','/estado')[0]==200)
+    subprocess.run('powershell -c "Get-CimInstance Win32_Process -Filter \\"Name=\'powershell.exe\'\\" | ? CommandLine -match EtiquetasJAT.ps1 | % { Stop-Process $_.ProcessId -Force }"',shell=True); time.sleep(2)
+    g.click('#imprimir'); g.wait_for_timeout(4000); ok('programa cerrado: dice qué hacer','ícono' in g.inner_text('#aviso'),g.inner_text('#aviso')); ok('sin errores de página',not er,er)
+sys.exit(mal>0)
