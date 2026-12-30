@@ -60,7 +60,7 @@ with P() as p:
     g.select_option('#zebra',CO); g.wait_for_timeout(2500); g.fill('#texto','MONAY 4 CAJAS'); g.click('#imprimir'); g.wait_for_timeout(9000)
     print('copia sin conexión =>',g.inner_text('#aviso'),'| trabados:',g.is_visible('#trabados')); print(open(D+r'\diagnostico.txt',encoding='utf-8').read())
     ok('la copia mala avisa y no cuenta','no recibió' in g.inner_text('#aviso') and not any(u['n']=='MONAY' for u in json.load(open(D+r'\datos.json',encoding='utf-8'))['ultimos']))
-    http('POST','/borrar',b'',B); ok('borra trabados',json.loads(http('GET','/estado')[1])['trabados']==0)
+    g.click('#borrar'); g.wait_for_timeout(7000); ok('borra trabados o dice cómo',not g.is_visible('#trabados') or 'Reiniciar_Zebra' in g.inner_text('#cuantos'),g.inner_text('#cuantos'))
     subprocess.run(['powershell','-c',"Remove-Printer '"+CO+"'; Remove-Printer 'ZDesigner PRUEBA'"]); g.fill('#texto','MALL 4 CAJAS'); g.click('#imprimir'); g.wait_for_timeout(4000)
     ok('sin Zebra avisa y no cuenta','No encuentro' in g.inner_text('#aviso') and 'MALL' not in open(D+r'\datos.json',encoding='utf-8').read(),g.inner_text('#aviso'))
     os.startfile(os.environ['LNK']); time.sleep(6); ok('abrir dos veces no daña',http('GET','/estado')[0]==200)

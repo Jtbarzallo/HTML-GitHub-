@@ -230,7 +230,8 @@ $('ancho').onchange=$('alto').onchange=$('subir').onchange=()=>{const u=parseFlo
 $('guardar').onclick=respaldar;$('restaurar').onclick=()=>$('archivo').click();
 $('archivo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const antes=datos;
   try{cargar(JSON.parse(await f.text()));salvar();medidas();ver();verHistorial();verMas();$('errMedida').textContent='';alert('Listo. Se recuperaron sus pedidos y medidas.')}catch(x){datos=antes;alert('Ese archivo no es un respaldo de Etiquetas JAT. No se cambió nada.')}};
-$('borrar').onclick=async()=>{await fetch('/borrar',{method:'POST'}).catch(()=>{});buscarZebra().catch(()=>{})};
+$('borrar').onclick=async()=>{const b=$('borrar');b.disabled=true;try{await fetch('/borrar',{method:'POST'});await new Promise(r=>setTimeout(r,2500));await buscarZebra();
+  if(!$('trabados').hidden)$('cuantos').textContent='Windows no los suelta. Abra "Reiniciar_Zebra" en su escritorio y pruebe otra vez.'}catch(e){}b.disabled=false};
 $('web').hidden=LOCAL||!/Windows/.test(navigator.userAgent);
 $('zebra').onchange=e=>{datos.zebra=e.target.value;salvar();buscarZebra()};
 (async()=>{

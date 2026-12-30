@@ -37,3 +37,9 @@ Reglas fijas: todo con respaldo, código liviano, revisar MEJORAS.md antes de ca
 - La primera vez trae los pedidos que estaban guardados en Edge. Si la Zebra no está o sale desconectada, avisa y no cuenta esos números.
 - Respaldo: datos.json junto al programa y copia en Documentos, "Respaldo Etiquetas JAT.json".
 - Pruebas: windows/probar.py en Windows real de GitHub, con impresora a PDF. Falta confirmar en la Zebra de Jorge.
+
+## 30 dic 2026: escoge sola la Zebra conectada
+- Falla: Jorge imprimió desde la página web y Edge mandó a "ZDesigner ZD220-203dpi ZPL (Copiar 1)", una copia repetida, que quedó en error. El ícono nuevo no se había abierto.
+- Arreglo: el programa mira los puertos USB vivos, si está fuera de línea y si hay pedidos trabados, y escoge la mejor. Si la Zebra no recibe, quita el pedido, avisa y no cuenta los números.
+- Botón para borrar pedidos de etiquetas trabados. El ícono viejo también abre el programa. La página web avisa que se use el ícono.
+- Para revisar fallas: diagnostico.txt, junto al programa (impresoras, puertos y cola).

@@ -105,7 +105,7 @@ while ($espera -lt 1200) {                       # se cierra solo después de 10
       'GET /datos' { if (Test-Path $archivo) { $sale = [IO.File]::ReadAllBytes($archivo) } }
       'POST /datos' { Guardar $cuerpo }
       'POST /borrar' { BorrarTrabados }
-      'POST /imprimir' { $p = $cuerpo -split "`n"; $sale = $utf8.GetBytes([string](Imprimir $p[0] $p[1..($p.Count - 1)])) }
+      'POST /imprimir' { $p = $cuerpo -split "`n"; $sale = $utf8.GetBytes("$(Imprimir $p[0] $p[1..($p.Count - 1)])") }
       default { $r.StatusCode = 404 }
     }
   } catch { $r.StatusCode = 500; $sale = $utf8.GetBytes($_.Exception.GetBaseException().Message) }
