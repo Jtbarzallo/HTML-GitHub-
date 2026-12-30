@@ -29,12 +29,17 @@ with P() as p:
     b=p.chromium.launch(channel='msedge'); g=b.new_page(viewport={'width':1000,'height':1300}); er=[]; g.on('pageerror',lambda x:er.append(str(x)))
     viejo=dict(ancho=50,alto=25,subir=0,historial=[dict(t='CENTRO 10 CAJAS',f='x')],ultimos=[dict(n='CENTRO',h=10)])
     # la primera vez: pedidos traídos de la página web
+    for _ in range(30):
+        if os.path.exists(D+r'\datos.json'): break
+        time.sleep(1)
+    ok('el ícono abre Edge, pasa por la página web y llega al programa',os.path.exists(D+r'\datos.json'))
+    if os.path.exists(D+r'\datos.json'): os.remove(D+r'\datos.json')
     from urllib.parse import quote
     g.goto(B+'/#d='+quote(json.dumps(viejo))); g.wait_for_timeout(1500)
     ok('trae los pedidos de antes','CENTRO' in g.inner_text('#locales') and os.path.exists(D+r'\datos.json')); ok('dice qué Zebra','ZDesigner PRUEBA' in g.inner_text('#lista')); ok('sin ayuda de configurar',not g.is_visible('#ayuda'))
     def imprime(t,n):
         if os.path.exists(PDF): os.remove(PDF)
-        g.fill('#texto',t); g.click('#imprimir'); g.wait_for_function("/Listo|No |Zebra est|Error|error/.test(aviso.textContent)&&!imprimir.disabled",timeout=120000)
+        g.fill('#texto',t); g.click('#imprimir'); g.wait_for_function("/Listo|No |línea|Zebra est|Error|error/.test(aviso.textContent)&&!imprimir.disabled",timeout=120000)
         print(t,'=>',g.inner_text('#aviso')); return leer_pdf(n)
     d=imprime('CENTRO 10 MÁS',5); ok('5 etiquetas, 11 al 20',bool(d))
     if d:
