@@ -14,6 +14,7 @@ for _ in range(60):
     try: http('GET','/estado'); break
     except Exception: time.sleep(1)
 e=json.loads(http('GET','/estado')[1]); print(e); ok('encuentra la Zebra','ZDesigner PRUEBA' in e['zebras'])
+ok('quita el ícono anterior',not os.path.exists(r'C:\Users\Handres\Desktop\Etiquetas JAT.url'))
 ok('otra página no puede imprimir',http('POST','/imprimir',b'x','https://otra.com')[0]==500)
 ok('no regala otros archivos',http('GET','/datos.json')[0]==404)
 ok('datos dañados no entran',http('POST','/datos',b'{"a":1}',B)[0]==500)

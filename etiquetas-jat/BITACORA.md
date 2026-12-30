@@ -29,3 +29,11 @@ Reglas fijas: todo con respaldo, código liviano, revisar MEJORAS.md antes de ca
 - Nuevo: sección "¿Le faltaron etiquetas?" con el último número de cada local, y también se puede escribir "BATAN SHOPPING 10 MÁS".
 - El último número se puede corregir a mano, reponer etiquetas dañadas no lo cambia, y un pedido nuevo empieza otra vez desde el 1. Va en el respaldo.
 - Pruebas: prueba_mas.py (18 casos) y prueba.py.
+
+## 30 dic 2026: imprime directo en la Zebra, sin configurar nada
+- Pedido de Jorge: en la ventana de Edge no se puede configurar la impresión (el papel solo dice "Custom"); lo debe hacer el programa.
+- Nuevo programa de Windows (windows/EtiquetasJAT.ps1): abre la misma pantalla en localhost:8765 y manda las etiquetas a la Zebra. Usa el papel que ya tiene el controlador, centrado a lo ancho y pegado arriba, igual que salía bien desde Edge.
+- Instalado en Escritorio, "accesos directos", "Etiquetas JAT programa". Ícono: "Etiquetas JAT Zebra".
+- La primera vez trae los pedidos que estaban guardados en Edge. Si la Zebra no está o sale desconectada, avisa y no cuenta esos números.
+- Respaldo: datos.json junto al programa y copia en Documentos, "Respaldo Etiquetas JAT.json".
+- Pruebas: windows/probar.py en Windows real de GitHub, con impresora a PDF. Falta confirmar en la Zebra de Jorge.

@@ -47,6 +47,10 @@ function Guardar($t) {
   try { [IO.File]::WriteAllText((Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Respaldo Etiquetas JAT.json'), $t, $utf8) } catch {}
 }
 
+# quita el acceso directo anterior (30 dic 2026), solo si es el que abría la página web
+try { $v = Join-Path $PSScriptRoot '..\..\Etiquetas JAT.url'
+  if ((Test-Path $v) -and (Get-Content $v -Raw) -match 'microsoft-edge:.*etiquetas-jat') { Remove-Item $v, (Join-Path $PSScriptRoot '..\Etiquetas JAT.ico') } } catch {}
+
 try { $ya = (Invoke-RestMethod "$base/estado" -TimeoutSec 5).app -eq 'etiquetas-jat' } catch { $ya = $false }
 if ($ya) { Abrir; exit }
 $h = New-Object Net.HttpListener; $h.Prefixes.Add("$base/")
