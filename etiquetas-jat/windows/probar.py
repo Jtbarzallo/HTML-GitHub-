@@ -41,8 +41,8 @@ with P() as p:
     ok('trae los pedidos de antes','CENTRO' in g.inner_text('#locales') and os.path.exists(D+r'\datos.json')); ok('dice qué Zebra','ZDesigner PRUEBA' in g.inner_text('#lista')); ok('sin ayuda de configurar',not g.is_visible('#ayuda'))
     def imprime(t,n):
         if os.path.exists(PDF): os.remove(PDF)
-        g.fill('#texto',t); g.click('#imprimir'); g.wait_for_function("/Listo|No |línea|Zebra est|Error|error/.test(aviso.textContent)&&!imprimir.disabled",timeout=120000)
-        print(t,'=>',g.inner_text('#aviso')); return leer_pdf(n)
+        g.fill('#texto',t); g.click('#imprimir'); g.wait_for_function("aviso.textContent&&!/Mandando/.test(aviso.textContent)&&!imprimir.disabled",timeout=120000)
+        print(t,'=>',g.inner_text('#aviso')); http('GET','/estado'); print(open(D+r'\diagnostico.txt',encoding='utf-8').read()); return leer_pdf(n)
     d=imprime('CENTRO 10 MÁS',5); ok('5 etiquetas, 11 al 20',bool(d))
     if d:
         pg=d[0]; px=pg.get_pixmap(dpi=300,colorspace='gray'); px.save('hoja.png'); w,h=px.width,px.height; s=px.samples; st=px.stride
