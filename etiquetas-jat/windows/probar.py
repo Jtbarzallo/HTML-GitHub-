@@ -9,11 +9,11 @@ def http(m,r,b=None,o=None):
     q=U.Request(B+r,data=b,method=m,headers={'Origin':o} if o else {})
     try: z=U.urlopen(q,timeout=60); return z.status,z.read().decode()
     except U.HTTPError as e: return e.code,e.read().decode()
-os.startfile(os.environ['LNK'])
+os.startfile(r'C:\Users\Handres\Desktop\Etiquetas JAT.url')   # el ícono viejo también abre el programa
 for _ in range(60):
     try: http('GET','/estado'); break
     except Exception: time.sleep(1)
-e=json.loads(http('GET','/estado')[1]); print(e); ok('encuentra la Zebra','ZDesigner PRUEBA' in e['zebras'])
+e=json.loads(http('GET','/estado')[1]); print(e); ok('entre dos Zebras escoge la conectada, no la copia',e['mejor']=='ZDesigner PRUEBA' and len(e['zebras'])==2)
 ok('quita el ícono anterior',not os.path.exists(r'C:\Users\Handres\Desktop\Etiquetas JAT.url'))
 ok('otra página no puede imprimir',http('POST','/imprimir',b'x','https://otra.com')[0]==500)
 ok('no regala otros archivos',http('GET','/datos.json')[0]==404)
@@ -55,7 +55,13 @@ with P() as p:
     g.screenshot(path='pantalla.png')
     g.evaluate('localStorage.clear()'); g.reload(); g.wait_for_timeout(1000); ok('sobrevive a borrar el navegador',g.input_value('#h0')=='20')
     t=time.time(); d=imprime('QUICENTRO SHOPPING SUR 400 CAJAS\nBATAN 3 CAJAS',202); ok('pedido grande y dos locales',bool(d),f'{time.time()-t:.0f}s')
-    subprocess.run(['powershell','-c',"Remove-Printer 'ZDesigner PRUEBA'"]); g.fill('#texto','MALL 4 CAJAS'); g.click('#imprimir'); g.wait_for_timeout(4000)
+    if d: d.close()
+    CO='ZDesigner PRUEBA (Copiar 1)'; subprocess.run(['powershell','-c',"Get-CimInstance Win32_Printer | ? Name -eq '"+CO+"' | Set-CimInstance -Property @{WorkOffline=$false}"])
+    g.select_option('#zebra',CO); g.wait_for_timeout(2500); g.fill('#texto','MONAY 4 CAJAS'); g.click('#imprimir'); g.wait_for_timeout(9000)
+    print('copia sin conexión =>',g.inner_text('#aviso'),'| trabados:',g.is_visible('#trabados')); print(open(D+r'\diagnostico.txt',encoding='utf-8').read())
+    ok('la copia mala avisa y no cuenta','no recibió' in g.inner_text('#aviso') and not any(u['n']=='MONAY' for u in json.load(open(D+r'\datos.json',encoding='utf-8'))['ultimos']))
+    http('POST','/borrar',b'',B); ok('borra trabados',json.loads(http('GET','/estado')[1])['trabados']==0)
+    subprocess.run(['powershell','-c',"Remove-Printer '"+CO+"'; Remove-Printer 'ZDesigner PRUEBA'"]); g.fill('#texto','MALL 4 CAJAS'); g.click('#imprimir'); g.wait_for_timeout(4000)
     ok('sin Zebra avisa y no cuenta','No encuentro' in g.inner_text('#aviso') and 'MALL' not in open(D+r'\datos.json',encoding='utf-8').read(),g.inner_text('#aviso'))
     os.startfile(os.environ['LNK']); time.sleep(6); ok('abrir dos veces no daña',http('GET','/estado')[0]==200)
     subprocess.run('powershell -c "Get-CimInstance Win32_Process -Filter \\"Name=\'powershell.exe\'\\" | ? CommandLine -match EtiquetasJAT.ps1 | % { Stop-Process $_.ProcessId -Force }"',shell=True); time.sleep(2)

@@ -53,7 +53,7 @@ footer strong{font-size:26px}footer b{color:#17804c}
 </section>
 
 <section aria-live="polite"><h2>Así van a salir</h2><div id="vista"></div></section>
-<section><button id="imprimir">Imprimir</button><p class="nota" id="aviso" aria-live="polite"></p><p class="nota" id="lista"></p><div id="cual" hidden><label for="zebra">¿En cuál Zebra?</label><select id="zebra"></select></div></section>
+<section><button id="imprimir">Imprimir</button><p class="nota" id="aviso" aria-live="polite"></p><p class="nota" id="lista"></p><div id="trabados" hidden><p class="mal" id="cuantos"></p><button id="borrar">Borrar los pedidos trabados</button></div><p class="mal" id="web" hidden>Esta es la página de internet. Para imprimir sin configurar nada, abra el ícono "Etiquetas JAT Zebra" de su escritorio.</p><div id="cual" hidden><label for="zebra">¿En cuál Zebra?</label><select id="zebra"></select></div></section>
 
 <section id="mas" hidden><h2>¿Le faltaron etiquetas?</h2><p class="nota">Sirve para imprimir más y seguir la numeración, sin empezar otra vez desde el 1.</p><div id="locales"></div><p class="mal" id="errMas" aria-live="polite"></p></section>
 
@@ -107,8 +107,9 @@ const CERRADO='Cierre esta ventana y abra otra vez Etiquetas JAT con el ícono d
 let zebra='',dpi=203;
 async function buscarZebra(){
   const e=await(await fetch('/estado')).json(),z=[].concat(e.zebras||[]),sel=$('zebra');
-  zebra=z.find(n=>n===datos.zebra)||z.find(n=>n===e.defecto)||z[0]||'';dpi=e.dpi[zebra]||203;
-  sel.replaceChildren(...z.map(n=>new Option(n,n,false,n===zebra)));$('cual').hidden=z.length<2;
+  zebra=z.find(n=>n===datos.zebra)||e.mejor;dpi=e.dpi[zebra]||203;
+  sel.replaceChildren(new Option('Escoger sola la que está conectada',''),...z.map(n=>new Option(n,n,false,n===datos.zebra)));$('cual').hidden=z.length<2;
+  $('trabados').hidden=!e.trabados;$('cuantos').textContent=e.trabados===1?'Hay 1 pedido de etiquetas trabado en la impresora.':`Hay ${e.trabados} pedidos de etiquetas trabados en la impresora.`;
   $('lista').textContent=zebra?'Zebra: '+zebra:'No encuentro la Zebra en esta computadora. Revise que esté instalada.';$('lista').className=zebra?'nota':'nota mal';
 }
 async function aFoto(svg){
@@ -122,7 +123,7 @@ async function directo(hs){
   try{await buscarZebra()}catch(e){throw Error('El programa se cerró. '+CERRADO)}
   if(!zebra)throw Error('No encuentro la Zebra en esta computadora. Revise que esté instalada.');
   const l=[zebra];for(const h of hs)l.push(await aFoto(h));
-  const r=await fetch('/imprimir',{method:'POST',body:l.join('\n')});if(!r.ok)throw Error(await r.text());
+  const r=await fetch('/imprimir',{method:'POST',body:l.join('\n')});const t=await r.text();if(!r.ok){buscarZebra().catch(()=>{});throw Error(t)}return t;
 }
 
 function anotar(p){
@@ -212,14 +213,14 @@ $('imprimir').onclick=async()=>{
   if(!ps.length){av.textContent='Primero escriba el local y cuántas cajas.';$('texto').focus();return}
   if(ps.some(p=>p.error)){av.textContent='Hay una línea por corregir. Está en rojo arriba.';return}
   av.className='nota';
-  if(LOCAL){const b=$('imprimir');b.disabled=true;av.textContent='Mandando a la Zebra…';
-    try{await directo(ps.flatMap(hojas))}catch(e){av.className='nota mal';av.textContent=e.message;return}finally{b.disabled=false}}
+  let pide='';if(LOCAL){const b=$('imprimir');b.disabled=true;av.textContent='Mandando a la Zebra…';
+    try{pide=await directo(ps.flatMap(hojas))}catch(e){av.className='nota mal';av.textContent=e.message;return}finally{b.disabled=false}}
   else $('papel').innerHTML=ps.flatMap(hojas).join('');
   const t=$('texto').value.toUpperCase().split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>/M[AÁ]S\.?$/.test(l)&&ps[i].parte?`${ps[i].nombre} DEL ${ps[i].desde} AL ${ps[i].hasta}`:l).join('\n');
   $('texto').value=t;ps.forEach(anotar);
   datos.historial=[{t,f:new Date().toLocaleString('es-EC',{dateStyle:'medium',timeStyle:'short'})},...datos.historial.filter(h=>h.t!==t)].slice(0,40);
   salvar();verHistorial();verMas();
-  if(LOCAL){const n=ps.reduce((a,p)=>a+Math.ceil((p.hasta-p.desde+1)/2),0);ver();av.className='nota';av.textContent=`Listo. Se ${n===1?'mandó 1 etiqueta':`mandaron ${n} etiquetas`} a la Zebra.`}
+  if(LOCAL){const n=ps.reduce((a,p)=>a+Math.ceil((p.hasta-p.desde+1)/2),0);ver();av.className='nota';av.textContent=`Listo. Se ${n===1?'mandó 1 etiqueta':`mandaron ${n} etiquetas`} a la Zebra. ${pide}`}
   else window.print();
 };
 addEventListener('afterprint',()=>{$('papel').textContent='';if(!LOCAL&&datos.historial.length&&datos.respaldo!==new Date().toLocaleDateString('es-EC'))respaldar()});
@@ -229,6 +230,8 @@ $('ancho').onchange=$('alto').onchange=$('subir').onchange=()=>{const u=parseFlo
 $('guardar').onclick=respaldar;$('restaurar').onclick=()=>$('archivo').click();
 $('archivo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const antes=datos;
   try{cargar(JSON.parse(await f.text()));salvar();medidas();ver();verHistorial();verMas();$('errMedida').textContent='';alert('Listo. Se recuperaron sus pedidos y medidas.')}catch(x){datos=antes;alert('Ese archivo no es un respaldo de Etiquetas JAT. No se cambió nada.')}};
+$('borrar').onclick=async()=>{await fetch('/borrar',{method:'POST'}).catch(()=>{});buscarZebra().catch(()=>{})};
+$('web').hidden=LOCAL||!/Windows/.test(navigator.userAgent);
 $('zebra').onchange=e=>{datos.zebra=e.target.value;salvar();buscarZebra()};
 (async()=>{
   if(LOCAL){$('ayuda').hidden=true;$('copia').textContent='Sus pedidos y medidas se guardan solos en un archivo del programa y en otro en Documentos, llamado "Respaldo Etiquetas JAT".';

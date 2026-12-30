@@ -12,14 +12,35 @@ function Abrir {
   try { Start-Process msedge "--app=$u" } catch { Start-Process $u }
 }
 function Zebras { @([Drawing.Printing.PrinterSettings]::InstalledPrinters | Where-Object { $_ -match 'ZDesigner|Zebra' }) }
+# puertos USB que tienen una impresora conectada en este momento
+function PuertosVivos {
+  @(Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceClasses\{28d78fad-5a12-11d1-ae5b-0000f803a8c2}' -ErrorAction SilentlyContinue | ForEach-Object {
+    $k = $_.PSPath + '\#'; $n = (Get-ItemProperty "$k\Device Parameters" -ErrorAction SilentlyContinue).'Port Number'
+    if ($n -ne $null -and (Get-ItemProperty "$k\Control" -ErrorAction SilentlyContinue).Linked -eq 1) { 'USB{0:000}' -f $n } })
+}
+function Cola { @(Get-CimInstance Win32_PrintJob | Where-Object { $_.Name -match '^.*(ZDesigner|Zebra)' }) }
+function DeCola($j) { $j.Name -replace ',\s*\d+$' }
+function Trabado($j) { ($j.StatusMask -band 0x222) -ne 0 }        # error, sin conexión o bloqueado
+# Windows deja copias repetidas de la Zebra ("Copiar 1"): escoge la que de verdad está conectada
 function Estado {
-  $z = Zebras; $r = @{ app = 'etiquetas-jat'; zebras = $z; dpi = @{}; defecto = '' }
-  foreach ($n in $z) {
-    $s = New-Object Drawing.Printing.PrinterSettings; $s.PrinterName = $n
-    $g = $s.CreateMeasurementGraphics(); $r.dpi[$n] = [int]$g.DpiX; $g.Dispose()
-    if ($s.IsDefaultPrinter) { $r.defecto = $n }
+  $z = Zebras; $vivos = PuertosVivos; $cola = Cola; $r = @{ app = 'etiquetas-jat'; zebras = $z; dpi = @{}; mejor = ''; trabados = 0 }; $max = -99; $nota = @("$(Get-Date)  puertos USB vivos: $vivos")
+  foreach ($w in @(Get-CimInstance Win32_Printer | Where-Object { $z -contains $_.Name })) {
+    $s = New-Object Drawing.Printing.PrinterSettings; $s.PrinterName = $w.Name
+    $g = $s.CreateMeasurementGraphics(); $r.dpi[$w.Name] = [int]$g.DpiX; $g.Dispose()
+    $mal = @($cola | Where-Object { (DeCola $_) -eq $w.Name -and (Trabado $_) }).Count
+    $n = 0.0; if ($w.Default) { $n += 0.5 }; if ($w.WorkOffline) { $n -= 4 }; if ($mal) { $n -= 2 }
+    if ($vivos -contains $w.PortName) { $n += 8 } elseif ($vivos.Count -and $w.PortName -like 'USB*') { $n -= 8 }
+    if ($mal) { $r.trabados += @($cola | Where-Object { (DeCola $_) -eq $w.Name -and $_.Document -eq 'Etiquetas JAT' }).Count }
+    if ($n -gt $max) { $max = $n; $r.mejor = $w.Name }
+    $nota += "$($w.Name) | $($w.PortName) | $($w.DriverName) | fuera de linea=$($w.WorkOffline) | estado=$($w.PrinterStatus) | papel=$($s.DefaultPageSettings.PaperSize) | puntos=$n"
   }
+  foreach ($j in $cola) { $nota += "cola: $($j.Name) | $($j.Document) | $($j.JobStatus) | $($j.StatusMask)" }
+  try { [IO.File]::WriteAllLines((Join-Path $PSScriptRoot 'diagnostico.txt'), [string[]]$nota, $utf8) } catch {}
   ConvertTo-Json $r -Compress
+}
+function BorrarTrabados {
+  $c = Cola; $malas = @($c | Where-Object { Trabado $_ } | ForEach-Object { DeCola $_ })
+  $c | Where-Object { $_.Document -eq 'Etiquetas JAT' -and $malas -contains (DeCola $_) } | Remove-CimInstance -ErrorAction SilentlyContinue
 }
 function Imprimir($nombre, $lineas) {
   if ((Zebras) -notcontains $nombre) { throw 'No encuentro la Zebra en esta computadora.' }
@@ -38,7 +59,18 @@ function Imprimir($nombre, $lineas) {
     $y = [int](-$e.PageSettings.HardMarginY / 100 * $g.DpiY)
     $g.DrawImage($f, (New-Object Drawing.Rectangle $x, $y, $f.Width, $f.Height)); $f.Dispose(); $m.Dispose()
     $script:i++; $e.HasMorePages = $script:i -lt $script:hojas.Count })
+  $antes = @(Cola | ForEach-Object { $_.JobId })
   $d.Print(); $d.Dispose()
+  # mira la cola unos segundos: si la Zebra no recibe, quita este pedido y avisa
+  for ($k = 0; $k -lt 6; $k++) {
+    Start-Sleep -Milliseconds 700; $c = @(Cola | Where-Object { (DeCola $_) -eq $nombre }); $mio = @($c | Where-Object { $antes -notcontains $_.JobId -and $_.Document -eq 'Etiquetas JAT' })
+    if (!$mio.Count) { return }
+    if (@($c | Where-Object { Trabado $_ }).Count) {
+      $mio | Remove-CimInstance -ErrorAction SilentlyContinue
+      throw 'La Zebra no recibió las etiquetas y no se contaron. Revise que esté prendida y con el cable puesto. Si abajo dice que hay pedidos trabados, bórrelos y toque Imprimir otra vez.'
+    }
+    if (@($c | Where-Object { $_.StatusMask -band 0x440 }).Count) { return 'La Zebra pide atención: revise el rollo y la tapa. Las etiquetas salen solas cuando esté lista.' }
+  }
 }
 function Guardar($t) {
   if ((ConvertFrom-Json $t).historial -isnot [array]) { throw 'Datos no válidos.' }
@@ -49,7 +81,7 @@ function Guardar($t) {
 
 # quita el acceso directo anterior (30 dic 2026), solo si es el que abría la página web
 try { $v = Join-Path $PSScriptRoot '..\..\Etiquetas JAT.url'
-  if ((Test-Path $v) -and (Get-Content $v -Raw) -match 'microsoft-edge:.*etiquetas-jat') { Remove-Item $v, (Join-Path $PSScriptRoot '..\Etiquetas JAT.ico') } } catch {}
+  if ((Test-Path $v) -and (Get-Content $v -Raw) -match 'microsoft-edge:.*etiquetas-jat|Etiquetas%20JAT%20Zebra\.lnk') { Remove-Item $v, (Join-Path $PSScriptRoot '..\Etiquetas JAT.ico') } } catch {}
 
 try { $ya = (Invoke-RestMethod "$base/estado" -TimeoutSec 5).app -eq 'etiquetas-jat' } catch { $ya = $false }
 if ($ya) { Abrir; exit }
@@ -72,7 +104,8 @@ while ($espera -lt 1200) {                       # se cierra solo después de 10
       'GET /estado' { $tipo = 'application/json; charset=utf-8'; $sale = $utf8.GetBytes((Estado)) }
       'GET /datos' { if (Test-Path $archivo) { $sale = [IO.File]::ReadAllBytes($archivo) } }
       'POST /datos' { Guardar $cuerpo }
-      'POST /imprimir' { $p = $cuerpo -split "`n"; Imprimir $p[0] $p[1..($p.Count - 1)] }
+      'POST /borrar' { BorrarTrabados }
+      'POST /imprimir' { $p = $cuerpo -split "`n"; $sale = $utf8.GetBytes([string](Imprimir $p[0] $p[1..($p.Count - 1)])) }
       default { $r.StatusCode = 404 }
     }
   } catch { $r.StatusCode = 500; $sale = $utf8.GetBytes($_.Exception.GetBaseException().Message) }
