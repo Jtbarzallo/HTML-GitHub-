@@ -151,6 +151,8 @@ function leer(linea){
 const lapiz=document.createElement('canvas').getContext('2d');lapiz.font='bold 100px Arial';
 const largo=t=>lapiz.measureText(t).width/100, esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const NORMAL=.78,APRETADA=.66;
+// según cuántas líneas ocupa el nombre: letra máxima, separación, centro del nombre, letra y centro del número (mm)
+const MEDIDA=[,[7.5,0,5.7,14,16.5],[6.2,5.6,7.4,12,18.5],[4.6,4.2,8.05,10.3,19.1]];
 function repartir(p,n){
   if(n===1)return[[p.join(' ')]];
   const r=[];for(let i=1;i<=p.length-n+1;i++)for(const z of repartir(p.slice(i),n-1))r.push([p.slice(0,i).join(' '),...z]);return r;
@@ -159,7 +161,7 @@ function acomodar(nombre,cabe){
   let p=nombre.split(' ');if(p.length>9)p=[...p.slice(0,8),p.slice(8).join(' ')];
   let mejor=null;
   for(let n=1;n<=Math.min(3,p.length);n++)for(const lineas of repartir(p,n)){
-    const w=Math.max(...lineas.map(largo)),tam=Math.min(n===3?3.6:4.2,cabe/(w*APRETADA)),forma=Math.min(NORMAL,cabe/(w*tam));
+    const w=Math.max(...lineas.map(largo)),tam=Math.min(MEDIDA[n][0],cabe/(w*APRETADA)),forma=Math.min(NORMAL,cabe/(w*tam));
     if(!mejor||tam>mejor.tam+.01||(Math.abs(tam-mejor.tam)<=.01&&forma>mejor.forma+.001))mejor={lineas,tam,forma};
   }
   return mejor;
@@ -167,11 +169,11 @@ function acomodar(nombre,cabe){
 function escribir(t,x,y,tam,ancho){return`<text x="${x.toFixed(2)}" y="${(y+tam*.358).toFixed(2)}" font-size="${tam.toFixed(2)}" textLength="${ancho.toFixed(2)}" lengthAdjust="spacingAndGlyphs">${esc(t)}</text>`}
 function etiqueta(nombre,nums,subir=0){
   const W=datos.ancho,H=datos.alto,k=Math.min(W/50,H/25),mitad=W/2/k,cabe=mitad-2.4,a=acomodar(nombre,cabe);
-  const paso=a.lineas.length===3?3.7:5.1,cy=7.35,ox=k,oy=(H-25*k)/2;
+  const[,paso,cy,num,ny]=MEDIDA[a.lineas.length],ox=k,oy=(H-25*k)/2;
   let s='';
   nums.forEach((n,i)=>{if(n==null)return;const x=mitad*(i+.5);
     a.lineas.forEach((l,j)=>s+=escribir(l,x,cy+(j-(a.lineas.length-1)/2)*paso,a.tam,largo(l)*a.tam*a.forma));
-    const w=largo(String(n))*8;s+=escribir(String(n),x,17.3,8,Math.min(w*.85,cabe));});
+    const w=largo(String(n))*num;s+=escribir(String(n),x,ny,num,Math.min(w*.85,cabe));});
   return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:${W}mm;height:${H-.5}mm;margin-left:calc((100% - ${W}mm)/2)" preserveAspectRatio="xMidYMin slice" role="img" aria-label="${esc(nombre)} ${nums.filter(n=>n!=null).join(' y ')}"><g transform="translate(0 ${oy-subir}) scale(${ox})" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle" fill="#000">${s}</g></svg>`;
 }
 function hojas({nombre,desde,hasta}){const r=[];for(let n=desde;n<=hasta;n+=2)r.push([n,n<hasta?n+1:null]);return r.map(x=>etiqueta(nombre,x,datos.subir))}

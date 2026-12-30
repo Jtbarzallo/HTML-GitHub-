@@ -43,3 +43,8 @@ Reglas fijas: todo con respaldo, código liviano, revisar MEJORAS.md antes de ca
 - Arreglo: el programa mira los puertos USB vivos, si está fuera de línea y si hay pedidos trabados, y escoge la mejor. Si la Zebra no recibe, quita el pedido, avisa y no cuenta los números.
 - Botón para borrar pedidos de etiquetas trabados. El ícono viejo también abre el programa. La página web avisa que se use el ícono.
 - Para revisar fallas: diagnostico.txt, junto al programa (impresoras, puertos y cola).
+
+## 30 dic 2026: letras más grandes
+- Jorge confirmó que imprime al escoger la segunda Zebra (no la "Copiar 1"). Pidió letras más grandes.
+- El nombre pasa de 4,2 mm a 7,5 (una línea) o 6,2 (dos líneas); el número, de 8 a 14 o 12. Usa casi toda la etiqueta de 50 x 25.
+- Pendiente: el programa del ícono todavía no se ha abierto en su computadora (no existe diagnostico.txt); sigue usando la página de internet.
