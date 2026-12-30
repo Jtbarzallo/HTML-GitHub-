@@ -23,7 +23,7 @@ jobs:
           Get-PrinterDriver | ft Name
           Add-PrinterPort 'C:\zebra.pdf'; Add-Printer 'ZDesigner PRUEBA' -DriverName 'Microsoft Print To PDF' -PortName 'C:\zebra.pdf'
           mkdir C:\nada | Out-Null; Add-PrinterPort 'C:\nada\z.pdf'; Add-Printer 'ZDesigner PRUEBA (Copiar 1)' -DriverName 'Microsoft Print To PDF' -PortName 'C:\nada\z.pdf'
-          $c=Get-CimInstance Win32_Printer | ? Name -eq 'ZDesigner PRUEBA (Copiar 1)'; Invoke-CimMethod $c SetDefaultPrinter | Out-Null; $c | Set-CimInstance -Property @{WorkOffline=$true}; rmdir C:\nada
+          $c=Get-CimInstance Win32_Printer | ? Name -eq 'ZDesigner PRUEBA (Copiar 1)'; Invoke-CimMethod -InputObject $c -MethodName SetDefaultPrinter | Out-Null; $c | Set-CimInstance -Property @{WorkOffline=$true}; rmdir C:\nada
           pip install -q playwright pymupdf
       - name: Pruebas duras
         run: python windows\probar.py 'C:\Users\Handres\Desktop\accesos directos\Etiquetas JAT programa'
