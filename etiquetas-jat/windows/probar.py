@@ -22,6 +22,7 @@ def leer_pdf(n):
         try:
             d=pymupdf.open(PDF)
             if len(d)==n: return d
+            d.close()
         except Exception: pass
         time.sleep(1)
     return None
@@ -47,6 +48,7 @@ with P() as p:
         fil=[y for y in range(h) if min(s[y*st:y*st+w])<128]; col=[x for x in range(w) if min(s[x:h*st:st])<128]; mm=25.4/300
         izq,der,arr,aba=col[0]*mm,(w-col[-1])*mm,fil[0]*mm,fil[-1]*mm; print('hoja mm',w*mm,h*mm,'izq',izq,'der',der,'arriba',arr,'abajo',aba)
         ok('centrado a lo ancho',abs(izq-der)<1.5); ok('cabe en 50 mm',col[-1]*mm-izq<50); ok('pegado arriba',2<arr<8 and aba<25)
+    if d: d.close()
     ok('guarda el último número',json.load(open(D+r'\datos.json',encoding='utf-8'))['ultimos'][0]['h']==20)
     r=subprocess.run(['powershell','-c',"Test-Path (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Respaldo Etiquetas JAT.json')"],capture_output=True,text=True).stdout; ok('respaldo en Documentos','True' in r)
     g.screenshot(path='pantalla.png')
