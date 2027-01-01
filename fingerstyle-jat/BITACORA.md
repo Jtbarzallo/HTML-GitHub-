@@ -2,6 +2,9 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 1 ene 2027 — MuseScore vuelve
+**Pedido de Jorge:** «Deja MuseScore. Ya estoy suscrito». Va primero en la lista de cada canción; debajo siguen las páginas gratis. `canciones/prueba.py` sin fallas.
+
 ## 1 ene 2027 — Solo páginas sin suscripción
 **Pedido de Jorge:** «tiene que ser páginas que no pidan suscripción».
 **Hecho:** se quitó MuseScore. Al tocar una canción que no tiene, salen debajo las páginas gratis y sin cuenta: GProTab (Guitar Pro), BitMidi, MIDI World y Google sin las que cobran (lista `CAT_NO` en `canciones/catalogo.js`). Otro toque las esconde.

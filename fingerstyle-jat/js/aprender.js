@@ -131,7 +131,7 @@ async function lista() {
   <h3>Canciones que pediste</h3><p>Están en carpetas, por artista o por canción, de la A a la Z.</p><button class="gr cian" data-a="L:carpetas">📁 Carpetas de canciones</button>`);
 }
 async function carpetas() {
-  const l = await X.G.lista(); X.mostrar('Carpetas de canciones', `<div id="kCat"></div><p>Las que tienen ✔ ya están guardadas y se abren al tocarlas. Las demás tienen derechos de autor y no vienen incluidas: toca una, escoge una página gratis y bájala en MusicXML, MIDI o Guitar Pro. ${X.G.JAT ? 'Al volver, la encuentras en «Canciones», en tus carpetas.' : 'Después ábrela en «Canciones».'}</p>`);
+  const l = await X.G.lista(); X.mostrar('Carpetas de canciones', `<div id="kCat"></div><p>Las que tienen ✔ ya están guardadas y se abren al tocarlas. Las demás tienen derechos de autor y no vienen incluidas: toca una, escoge MuseScore u otra página y bájala en MusicXML, MIDI o Guitar Pro. ${X.G.JAT ? 'Al volver, la encuentras en «Canciones», en tus carpetas.' : 'Después ábrela en «Canciones».'}</p>`);
   catalogo($('kCat'), { gp: 1, pedidas: PEDIDAS, mias: l.map(c => ({ t: c.titulo, n: c.nombre, id: c.id })), modo: X.G.pref('cat') || 'a', alModo: m => X.G.pref('cat', m), abrir: async m => { await X.abreMia(m.id); $('hojaInf').close(); } });
 }
 

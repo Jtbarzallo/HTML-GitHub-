@@ -2,6 +2,9 @@
 Reglas fijas: todo con respaldo, código liviano, revisar MEJORAS.md antes de cambiar, proponer siempre innovaciones.
 Dirección: https://jtbarzallo.github.io/HTML-GitHub-/piano-jat/ · Copia en Claude: https://claude.ai/artifact/L97gfzP6SQWKnnMdjsryRD (es el mismo contenido, sin la cabecera de index.html)
 
+## 1 ene 2027: MuseScore vuelve
+**Pedido de Jorge:** «Deja MuseScore. Ya estoy suscrito». Va primero en la lista de cada canción; debajo siguen las páginas gratis. `canciones/prueba.py` sin fallas.
+
 ## 1 ene 2027 (tarde 5): solo páginas sin suscripción
 **Pedido de Jorge:** «tiene que ser páginas que no pidan suscripción».
 **Hecho:** se quitó MuseScore. Al tocar una canción que no tiene, salen debajo las páginas gratis y sin cuenta: BitMidi, MIDI World y Google sin las que cobran (lista `CAT_NO` en `canciones/catalogo.js`). Otro toque las esconde.
