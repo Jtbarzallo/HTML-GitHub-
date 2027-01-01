@@ -1,0 +1,58 @@
+--------- beginning of main
+01-01 18:29:03.564  3289  3470 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+01-01 18:29:28.420  3466  3522 I chromium: [INFO:audio_latency.cc(179)] audioHardwareBufferSize = 2116
+01-01 18:29:48.759  4907  4907 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:29:49.241  5472  5472 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:29:50.813  5595  5595 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 18:29:50.825  5595  5595 I AndroidRuntime: Using default boot image
+01-01 18:29:50.825  5595  5595 I AndroidRuntime: Leaving lock profiling enabled
+01-01 18:29:51.333  5595  5595 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 18:29:52.551  5595  5595 D AndroidRuntime: Shutting down VM
+01-01 18:30:03.519  5905  5905 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 18:30:03.523  5905  5905 I AndroidRuntime: Using default boot image
+01-01 18:30:03.523  5905  5905 I AndroidRuntime: Leaving lock profiling enabled
+01-01 18:30:03.668  5905  5905 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-01 18:30:08.618  5905  5905 D AndroidRuntime: Shutting down VM
+01-01 18:30:13.600  6011  6011 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 18:30:13.644  6011  6011 I AndroidRuntime: Using default boot image
+01-01 18:30:13.644  6011  6011 I AndroidRuntime: Leaving lock profiling enabled
+01-01 18:30:13.821  6011  6011 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-01 18:30:13.879  6011  6011 D AndroidRuntime: Shutting down VM
+01-01 18:30:18.532  6045  6045 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:21.777  6303  6303 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:23.802  6351  6351 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:25.539  6383  6383 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:26.244  3466  3466 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:26.619  6453  6453 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:27.031  6437  6490 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+01-01 18:30:27.232  6529  6529 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:28.033  6584  6584 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:28.355  6605  6605 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:28.765  6628  6628 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:29.053  6650  6650 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:29.256  6682  6682 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:29.416  6701  6701 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:29.557  6720  6720 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:29.622  6739  6739 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:29.696  6758  6758 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:29.825  6779  6779 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:32.575  6823  6823 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 18:30:32.579  6823  6823 I AndroidRuntime: Using default boot image
+01-01 18:30:32.579  6823  6823 I AndroidRuntime: Leaving lock profiling enabled
+01-01 18:30:32.692  6823  6823 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+01-01 18:30:33.662  6495  6528 I chromium: [INFO:audio_latency.cc(179)] audioHardwareBufferSize = 2116
+01-01 18:30:34.575  6862  6862 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:34.711  6881  6881 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:34.894  6900  6900 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:35.042  6919  6919 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:35.209  6938  6938 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:39.089  6974  6974 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:39.271  6994  6994 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:39.464  7014  7014 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:39.679  7033  7033 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:46.063  7110  7110 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:46.358  7129  7129 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:46.759  7148  7148 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:47.132  7167  7167 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:47.554  7186  7186 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:31:01.481  6823  6823 I AndroidRuntime: VM exiting with result code 0.

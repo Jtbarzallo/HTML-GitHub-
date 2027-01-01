@@ -1,0 +1,19 @@
+OK  la primera vez explica el permiso
+OK  abre sin internet con una canción
+OK  encuentra solas la XML y la MIDI
+OK  una factura no entra
+OK  la recién bajada aparece sola al volver
+OK  el respaldo se guarda solo en Descargas
+OK  ningún botón queda cortado
+OK  suena
+OK  pantalla completa de verdad: 830 de 830
+OK  el botón atrás sale de la pantalla completa
+OK  la escalera pregunta
+OK  Android pregunta por el micrófono
+OK  el micrófono escucha
+OK  atrás vuelve a la escalera
+OK  «Abrir con» la abre y queda puesta
+OK  acostado cabe
+OK  al cerrar y abrir siguen las canciones
+OK  800 toques al azar: no se cierra
+OK  al desinstalar queda la copia
