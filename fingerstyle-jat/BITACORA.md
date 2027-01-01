@@ -2,6 +2,11 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 1 ene 2027 — Buscar en otros sitios
+**Pedido de Jorge:** «si no la encuentro en MuseScore, puede buscarla en otro lado»; «cualquier archivo que se pueda abrir en las aplicaciones».
+**Otros sitios:** al tocar una canción se abre MuseScore y debajo de ella quedan los botones Todo Internet (Google con los formatos que la app abre), GProTab (Guitar Pro), BitMidi y MIDI World. Lo que no está en la lista se escribe en el buscador y se busca igual. Código en `canciones/catalogo.js`.
+**Pruebas:** `canciones/prueba.py` sin fallas. **Límite:** la app no lee PDF, así que no se busca.
+
 ## 1 ene 2027 — Carpetas de canciones
 **Pedido de Jorge (por voz):** carpetas para encontrar mejor las canciones, por artista o por nombre de canción, en orden alfabético, amigable en un teléfono pequeño.
 **Hecho:** «Carpetas de canciones»: dos formas de verlas, buscador que no necesita tildes y ✔ en las que ya tiene. Las pedidas y las suyas van juntas; si no se sabe quién la canta, queda en «Sin artista», al final.

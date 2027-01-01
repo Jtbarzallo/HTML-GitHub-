@@ -2,7 +2,7 @@ name: Piano JAT
 on:
   push:
     branches: [ main ]
-    paths: [ "piano-jat/app.js", "piano-jat/index.html", "piano-jat/android/**", "piano-jat/pruebas/probar_app.py", ".github/workflows/piano.yml" ]
+    paths: [ "piano-jat/app.js", "piano-jat/pedidas.js", "piano-jat/index.html", "piano-jat/android/**", "piano-jat/pruebas/probar_app.py", ".github/workflows/piano.yml" ]
   workflow_dispatch:
 permissions:
   contents: write
