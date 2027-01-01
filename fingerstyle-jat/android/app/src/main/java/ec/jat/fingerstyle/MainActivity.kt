@@ -21,6 +21,7 @@ import java.io.FileOutputStream
 class MainActivity : Activity() {
     private lateinit var w: WebView
     private var elegir: ValueCallback<Array<Uri>>? = null
+    private var micro: PermissionRequest? = null
     private val recibidos by lazy { File(cacheDir, "recibidos").apply { mkdirs() } }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -41,6 +42,12 @@ class MainActivity : Activity() {
                 val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                 return try { startActivityForResult(i, 1); true } catch (e: Exception) { elegir = null; false }
             }
+            // el micrófono, para oír la guitarra de verdad: Android pregunta la primera vez
+            override fun onPermissionRequest(p: PermissionRequest) {
+                if (p.origin.host != CASA || PermissionRequest.RESOURCE_AUDIO_CAPTURE !in p.resources) { p.deny(); return }
+                if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) p.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                else { micro?.deny(); micro = p; requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 4) }
+            }
         }
         if (b == null) recibir(intent)
         w.loadUrl("https://$CASA/index.html"); Actualizador.buscar(this, true)
@@ -53,6 +60,10 @@ class MainActivity : Activity() {
         elegir?.onReceiveValue(if (r == RESULT_OK && l.isNotEmpty()) l.toTypedArray() else null); elegir = null
     }
     @Deprecated("Deprecated in Java") override fun onBackPressed() { w.evaluateJavascript("window.JATatras&&JATatras()") { if (it != "true") moveTaskToBack(true) } }
+    override fun onRequestPermissionsResult(q: Int, p: Array<out String>, g: IntArray) {
+        super.onRequestPermissionsResult(q, p, g); if (q != 4) return
+        if (g.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) micro?.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else micro?.deny(); micro = null
+    }
     override fun onDestroy() { w.destroy(); super.onDestroy() }
 
     private fun tipo(p: String) = when (p.substringAfterLast('.')) { "html" -> "text/html"; "js", "mjs" -> "text/javascript"; "css" -> "text/css"; "json" -> "application/json"; "svg" -> "image/svg+xml"; "png" -> "image/png"; "wasm" -> "application/wasm"; "mp3" -> "audio/mpeg"; else -> "application/octet-stream" }

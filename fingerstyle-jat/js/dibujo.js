@@ -33,6 +33,7 @@ function tramo(x, S, x0, y0, tA, tB, ppq, e, ahora, w) {
       if (!g.ras && n.d > 500) { x.strokeStyle = col; x.globalAlpha = (pas ? .15 : .32); x.lineWidth = 3; x.beginPath(); x.moveTo(gx + 10 * e, y); x.lineTo(Math.max(gx + 10 * e, Math.min(X(n.t + n.d) + 1, X(tB))), y); x.stroke(); x.globalAlpha = pas ? .45 : 1; }
       const tx = n.x ? '✕' : n.h ? '◇' + n.f : '' + n.f, aw = (tx.length > 1 ? 13 : 10) * e;
       x.fillStyle = so ? col : '#10161c'; rr(x, gx - aw, y - 9 * e, aw * 2, 18 * e, 8 * e); x.fill(); if (!g.ras || so) { x.strokeStyle = col; x.lineWidth = 1.5; x.stroke(); }
+      if (S.mal?.has(g.t)) { x.strokeStyle = '#ff5a5a'; x.lineWidth = 3; rr(x, gx - aw - 2, y - 11 * e, aw * 2 + 4, 22 * e, 10 * e); x.stroke(); }
       x.fillStyle = so ? '#0a0f13' : col; x.font = `700 ${14.5 * e}px ${F}`; x.textAlign = 'center'; x.fillText(tx, gx, y + .8);
     }
     x.textAlign = 'center';

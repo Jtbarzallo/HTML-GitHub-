@@ -2,6 +2,13 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 1 ene 2027 — Aprender: escucha la guitarra, escalera, rasgueos, afinador y cancionero
+**Pedidos de Jorge (por voz):** lo mismo que Piano JAT para guitarra, con pentagrama y tablatura juntos y grandes; que la nota avance solo si suena la cuerda; calibrar; que grabe y marque en rojo lo fallado; que la velocidad suba sola; menos botones y alto contraste; rasgueo siempre que se pueda; canciones para escuchar normal o aprender; cancionero donde él pega la letra; dos versiones (completa y solo acompañamiento). Cada canción que pida va a Piano JAT y aquí.
+**Hecho:** botón «Aprender» (`js/aprender.js`, `js/oido.js`, `js/cancionero.js`) y botón «Grande». Siete canciones de dominio público con melodía y rasgueo, cada una con versión para cantar; 24 escalas y 2 pentatónicas; 5 rasgueos.
+**Canciones pedidas:** `canciones/pedidas.txt` es la lista única; `canciones/repartir.py` la pasa a las dos aplicaciones. Tienen dueño: no se incluyen sus notas ni sus letras, la lista lleva a buscarlas y reconoce las que ya tiene.
+**Pruebas (`pruebas/aprender.cjs`, con la guitarra grabada entrando por un micrófono simulado):** 87 de 87 notas, 24 de 24 rasgueos, un acorde equivocado de tres pasó como bueno; afinador con 1 a 2 centésimas de error.
+**Límite:** falta probar con la guitarra real de Jorge y el ruido de su casa.
+
 ## 28 dic 2026 — Mis carpetas, ritmo original en la pista final y volumen por pista
 **Pedido de Jorge:** «hazlo» a las dos ideas propuestas; y que reconozca las carpetas donde ya tiene archivos XML, MIDI y otros, «como cuando buscamos música».
 **Mis carpetas (`js/carpeta.js`, `MainActivity.kt`):** en «Canciones» salen solas las carpetas del celular (y la tarjeta) que tienen MusicXML, MIDI o Guitar Pro; se entra, se busca por nombre y se abre con un toque. Pide una vez «acceso a todos los archivos»: Android no deja escoger la carpeta Descargas de otra manera. Solo lee. Un XML que no es música no se cuenta. Abrir dos veces el mismo archivo no lo repite en «Tus canciones». En computadora se escoge la carpeta.

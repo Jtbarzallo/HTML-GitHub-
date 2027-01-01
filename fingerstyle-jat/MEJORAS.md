@@ -7,7 +7,11 @@ Revisar esta lista antes de cada cambio.
 
 - [x] 2026-12-26: guitarra real, golpes reales y solista que nunca se calla (pedido de Jorge, para todas las canciones)
 
+- [x] 2027-01-01: Aprender (escalera, escalas, rasgueos, afinador, cancionero, marcar en rojo, velocidad que sube sola) y botón «Grande». Pedido de Jorge
+
 ## Pendientes
+- [ ] Distinguir mejor un acorde equivocado parecido al correcto
+- [ ] Tarjetas de figuras de acordes para aprenderlas de memoria (propuesta)
 - [x] 2026-12-27: Elegir guitarra: española o de cuerdas de acero (propuesta)
 - [ ] Armónicos y rasgueado flamenco de dedos en los finales (propuesta)
 - [ ] Probar en el celular de Jorge
@@ -16,7 +20,7 @@ Revisar esta lista antes de cada cambio.
 - [ ] Servidor propio que separe, para subir desde el celular sin que se caliente (pedido de Jorge)
 - [ ] Violines y trompetas por separado (motor «vientos» del Separador)
 - [x] 2026-12-26: oír un pedazo de la original y enseguida en guitarra («Comparar un pedazo»)
-- [ ] Escuchar la guitarra por el micrófono y decir si la nota está bien (idea de Jorge en Tablaturas JAT)
+- [x] 2027-01-01: Escuchar la guitarra por el micrófono y decir si la nota está bien (idea de Jorge en Tablaturas JAT)
 - [x] 2026-12-27: Mesa de pistas: escuchar, callar, ocultar, ver juntas y unir en una pista final (pedido de Jorge)
 - [x] 2026-12-28: Carpetas del celular con partituras, como en un reproductor de música (pedido de Jorge)
 - [ ] Pasar a la partitura siguiente de la misma carpeta sin volver a la lista (propuesta)

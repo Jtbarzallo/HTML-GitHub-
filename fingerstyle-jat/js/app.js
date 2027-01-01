@@ -11,6 +11,8 @@ import { aMidi, aXml, aGp } from './exportar.js';
 import * as P from './pistas.js';
 import * as K from './carpeta.js';
 import { grupos } from './digitar.js';
+import * as A from './aprender.js';
+import { porClave } from './cancionero.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 if (!HTMLElement.prototype.showPopover) { const a = $('aviso'); a.hidden = true; a.style.zIndex = 9; a.showPopover = () => { ($('hojaInf').open ? $('hojaInf') : document.body).append(a); a.hidden = false; }; a.hidePopover = () => { a.hidden = true; }; } // Android sin actualizar
@@ -33,7 +35,7 @@ function opciones(c) { // qué se puede tocar: cada guitarra, o un arreglo con t
   const mejor = o.filter(x => guis.includes(x.p)).sort((a, b) => val(b) - val(a))[0];
   return { o, i: Math.max(0, mejor ? o.indexOf(mejor) : ar ? o.length - 1 : 0) };
 }
-function poner(c, id, audio) { motor.parar(); if (S.url) URL.revokeObjectURL(S.url); S.url = null; motor.orig = null; motor.modo = 'g'; motor.compara = false; if (audio && c.oido && !c.oido.partitura) { S.url = URL.createObjectURL(new Blob([audio])); motor.orig = new Audio(S.url); motor.ini = c.oido.ini; } S.m = null; const { o, i } = conFinales(c, id, opciones(c)); S.c = c; S.op = o; S.id = id; $('bPistas').hidden = P.deMesa(c).length < 2; document.body.classList.toggle('varias', !$('bPistas').hidden); motor.voz = { b: true, m: true, a: true, r: true }; motor.banda = motor.sube = false; motor.vel = 1; S.pisada = null; elegir(i); $('titulo').textContent = c.titulo; G.pref('ultima', id); }
+function poner(c, id, audio) { A.parar(); motor.parar(); A.ponerLetra(c, id); if (S.url) URL.revokeObjectURL(S.url); S.url = null; motor.orig = null; motor.modo = 'g'; motor.compara = false; if (audio && c.oido && !c.oido.partitura) { S.url = URL.createObjectURL(new Blob([audio])); motor.orig = new Audio(S.url); motor.ini = c.oido.ini; } S.m = null; const { o, i } = conFinales(c, id, opciones(c)); S.c = c; S.op = o; S.id = id; $('bPistas').hidden = P.deMesa(c).length < 2; document.body.classList.toggle('varias', !$('bPistas').hidden); motor.voz = { b: true, m: true, a: true, r: true }; motor.banda = motor.sube = false; motor.vel = 1; S.pisada = null; elegir(i); $('titulo').textContent = c.titulo; G.pref('ultima', id); }
 const resto = p => { const u = p.final || p.arreglo && !S.c.oido ? p.usa : [p]; return S.c.pistas.filter(q => !u.includes(q) && !q.armada); };
 function elegir(i) {
   const v = motor.vel; S.juntas = null; S.cual = i; const p = S.op[i].p; S.r = preparar(S.c, p); S.hk = S.rk = S.gk = null; S.v0 = 1;
@@ -278,7 +280,7 @@ function linea(M, t) {
 }
 let nivel = { b: 0, m: 0, a: 0, r: 0 }, gAnt = -1, goA = -1;
 function cuadro() {
-  requestAnimationFrame(cuadro); if (S.m) { if ($('mOir')) moverMesa(); return; } if (!S.r || !motor.on && !sucio) return; sucio = false;
+  requestAnimationFrame(cuadro); if ($('hojaInf').open && S.r) A.cada(motor.ahora()); if (S.m) { if ($('mOir')) moverMesa(); return; } if (!S.r || !motor.on && !sucio) return; sucio = false;
   const t = motor.ahora(), M = D.manos(S, t), an = matchMedia('(orientation:landscape)').matches;
   aSitio = S.juntas ? D.juntas($('tab'), S, t, zoom * 1.15) : hoja ? D.hoja($('tab'), S, t, zoom) : D.tabla($('tab'), S, t, an && innerHeight > 600 ? 1.9 : zoom * 1.15);
   D.resumen($('resumen'), S, t); if (S.juntas) return linea(M, t); if (!hoja) (an ? D.mastil : D.guitarra)($('guitarra'), S, t, M); linea(M, t);
@@ -303,6 +305,7 @@ $('hCuerpo').onchange = e => { const t = e.target; if (t.dataset.vol) { if (S.m)
 $('hCuerpo').onclick = async e => {
   const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = b.dataset.i;
   try {
+    if (a.startsWith('L:')) return await A.clic(a.slice(2), i);
     if (S.m && a[0] === 'm' && a !== 'mel') return await tocaMesa(a, i, e); if (a === 'pistas') return abrirMesa();
     if (a === 'carpeta') return await verCarpetas(); if (a === 'otraCarp') return G.JAT ? await verCarpetas(true) : $('archivoCarp').click(); if (a === 'verCarp') return verCarpeta(+i); if (a === 'abrirCarp') return await abrirCarp(enCarp[1][i]); if (a === 'permiso') return G.JAT.pedirArchivos(); if (a === 'canciones') return await verCanciones();
     if (a === 'subir') $('archivo').click(); else if (a === 'rest') $('archivoResp').click();
@@ -325,7 +328,7 @@ $('hCuerpo').onclick = async e => {
     else if (a === 'zoom') { G.pref('zoom', zoom = +i); verSonido(); pinta(); }
   } catch (x) { avisar(x.message || 'No se pudo hacer'); }
 };
-const irA = t => { S.pisada = null; motor.ir(t); pinta(); };
+const S0 = [40, 45, 50, 55, 59, 64], irA = t => { S.pisada = null; motor.ir(t); pinta(); };
 { // arrastrar la tablatura con el dedo, o tocar un punto
   let p = null; const c = $('tab'); c.onpointerdown = e => { p = { x: e.clientX, t: motor.ahora(), on: motor.on, mov: 0 }; c.setPointerCapture(e.pointerId); };
   c.onpointermove = e => { if (!p || enHoja()) return; const d = e.clientX - p.x; if (!p.mov && Math.abs(d) < 8) return; if (!p.mov) { p.mov = 1; motor.parar(); } const q = aSitio(0), z = aSitio(100); S.pisada = null; motor.pos = Math.max(0, Math.min(S.r.fin - 1, p.t - d * (z - q) / 100)); pinta(); };
@@ -337,8 +340,11 @@ addEventListener('keydown', e => { if ($('hojaInf').open || e.target.closest('in
 new ResizeObserver(pinta).observe(document.body); addEventListener('resize', () => { S.gk = null; pinta(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.JAT && motor.on) tocar(); if (!document.hidden) { if (motor.on || Sep.activo) despierta(1); pinta(); } });
 
+A.iniciar({ S, motor, G, mostrar, avisar, botones, pinta, esc, elegir, voces, despierta, tocar, abreClave: k => poner(porClave(k), k), abreMia: async i => { const c = (await G.lista()).find(c => c.id === i); await abrirBytes(c.bytes, c.nombre, i, c.c); },
+  suena: async (m, s) => { let k = s ?? 5; while (k && m < S0[k]) k--; try { await motor.sonar({ n: [{ s: k, m, v: .9, voz: 'm' }], d: 1900 }); } catch { avisar('No se pudo cargar el sonido. Revisa el internet'); } } });
+const grande = v => { G.pref('grande', v); document.body.classList.toggle('grande', v); $('bGrande').textContent = v ? 'Normal' : 'Grande'; zoom = v ? 1.75 : G.pref('zoom') || 1.12; S.gk = null; pinta(); }; $('bGrande').onclick = () => grande(!document.body.classList.contains('grande')); if (G.pref('grande')) grande(true);
 const u = G.pref('ultima'); poner(DEMOS[0].hacer(), DEMOS[0].id); requestAnimationFrame(cuadro);
-{ const d = DEMOS.find(d => d.id === u); G.pref('ultima', u); if (d) poner(d.hacer(), d.id); else if (u) G.lista().then(l => { const c = l.find(c => c.id === u); if (c) return abrirBytes(c.bytes, c.nombre, u, c.c); }).catch(() => { }); }
+{ const d = DEMOS.find(d => d.id === u), k = porClave(u); G.pref('ultima', u); if (k) poner(k, u); else if (d) poner(d.hacer(), d.id); else if (u) G.lista().then(l => { const c = l.find(c => c.id === u); if (c) return abrirBytes(c.bytes, c.nombre, u, c.c); }).catch(() => { }); }
 G.medias().then(l => { const j = l[0]; if (j) mostrar('Tienes una canción a medias', `<p><b>${esc(sinExt(j.nombre))}</b> va en ${pct(j)}%. Lo hecho está guardado.</p><button class="gr lleno" data-a="seguir" data-i="${esc(j.id)}">Seguir donde quedó</button><p>También la encuentras en «Canciones», donde puedes quitarla.</p>`); }).catch(() => { });
 if ('serviceWorker' in navigator && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js');
-window.FSJ = { S, motor, subir, abrirBytes, repetir, salida, cargarSonidos }; // para las pruebas
+window.FSJ = { A, S, motor, subir, abrirBytes, repetir, salida, cargarSonidos }; // para las pruebas
