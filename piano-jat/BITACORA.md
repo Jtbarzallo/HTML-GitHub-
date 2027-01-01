@@ -2,6 +2,11 @@
 Reglas fijas: todo con respaldo, código liviano, revisar MEJORAS.md antes de cambiar, proponer siempre innovaciones.
 Dirección: https://jtbarzallo.github.io/HTML-GitHub-/piano-jat/ · Copia en Claude: https://claude.ai/artifact/L97gfzP6SQWKnnMdjsryRD (es el mismo contenido, sin la cabecera de index.html)
 
+## 1 ene 2027 (tarde 2): cancionero, versión para cantar y lista única de canciones
+- Botón «Letra»: Jorge pega la letra, se reparte por sílabas sobre la melodía y lleva los acordes encima (deducidos de las notas). Cada línea se puede corregir mientras suena.
+- «Completa» o «Para cantar»: calla la nota más alta de la mano derecha (la melodía).
+- Las canciones pedidas salen de `canciones/pedidas.txt` (`python3 canciones/repartir.py` las pasa a Piano JAT y Fingerstyle JAT).
+
 ## 1 ene 2027 (tarde): aplicación para Android, escalera para leer partituras y escalas
 - **Android (Xiaomi)**, carpeta `android/`: la misma página dentro de una APK; abre sin internet, encuentra sola las XML y MIDI, «Abrir con», micrófono, pantalla completa, respaldo solo en Descargas/Piano JAT y botón de actualizar. Se compila y prueba sola en GitHub (`piano.yml`).
 - **Aprender** ahora abre tres caminos: la canción por pedazos, la escalera (11 escalones, de Do-Re-Mi a pedazos de la canción abierta) y escalas.

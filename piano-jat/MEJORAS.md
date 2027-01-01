@@ -6,6 +6,7 @@
 - [x] 1 ene 2027: «Hoja de notas» abajo, en amarillo (arriba no se encontraba). Pedido de Jorge
 - [x] 1 ene 2027: aplicación para Android. Pedido de Jorge
 - [x] 1 ene 2027: escalera para aprender a leer partituras; escalas con canciones, por mano y juntas. Pedido de Jorge
+- [x] 1 ene 2027: cancionero con letra pegada y versión para cantar. Pedido de Jorge
 ## Pendientes
 - [ ] Decir en qué escala está cada canción suya (propuesta)
 - [ ] Escalas menores armónicas y melódicas (propuesta)
