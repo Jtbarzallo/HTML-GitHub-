@@ -4,6 +4,10 @@
 - [x] 1 ene 2027: pantalla completa. Pedido de Jorge
 - [x] 1 ene 2027: dirección propia, ícono en el teléfono y sin la barra del navegador. Pedido de Jorge
 - [x] 1 ene 2027: «Hoja de notas» abajo, en amarillo (arriba no se encontraba). Pedido de Jorge
+- [x] 1 ene 2027: aplicación para Android. Pedido de Jorge
+- [x] 1 ene 2027: escalera para aprender a leer partituras; escalas con canciones, por mano y juntas. Pedido de Jorge
 ## Pendientes
-- [ ] Que abra sin internet (propuesta)
+- [ ] Decir en qué escala está cada canción suya (propuesta)
+- [ ] Escalas menores armónicas y melódicas (propuesta)
+- [ ] Que abra sin internet en el iPhone (en Android ya) (propuesta)
 - [ ] Buscar por nombre en «Mis canciones» (propuesta)

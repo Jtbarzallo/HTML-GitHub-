@@ -1,0 +1,1 @@
+-keepclassmembers class ec.jat.piano.** { @android.webkit.JavascriptInterface <methods>; }
