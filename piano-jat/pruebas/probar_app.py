@@ -41,7 +41,7 @@ def todo():
     for _ in range(30):
         if 'si' in sh('touch /sdcard/Download/z && echo si'):break
         time.sleep(2)
-    sh('settings put global hide_error_dialogs 1');sh('mkdir -p /sdcard/Download/Partituras')
+    sh('settings put global hide_error_dialogs 1');sh('settings put secure immersive_mode_confirmations confirmed');sh('mkdir -p /sdcard/Download/Partituras')
     sube('Partituras/Cancion_uno.xml',xml('Cancion uno').encode());sube('factura.xml',b'<factura/>')
     t=bytes.fromhex('00903c4060803c4000903e4060803e4000ff2f00');sube('suena.mid',b'MThd'+bytes.fromhex('00000006000000010060')+b'MTrk'+len(t).to_bytes(4,'big')+t)
     print(adb('install','-r','prueba.apk',t=300));adb('logcat','-c');abre();time.sleep(3);foto('1_inicio')
@@ -58,8 +58,8 @@ def todo():
     ok(js("[...document.querySelectorAll('#bar button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})"),'ningún botón queda cortado')
     cl('play');time.sleep(6);ok('Pausa' in tx('play'),'suena');foto('4_tocando');cl('play');cl('full');time.sleep(2);foto('5_completa');ok(js("Math.abs(innerHeight-screen.height)<60"),'pantalla completa de verdad: %s'%js("innerHeight+' de '+screen.height"));sh('input keyevent 4');time.sleep(1);ok('Pantalla' in tx('full'),'el botón atrás sale de la pantalla completa')
     cl('learn');cl('a2');time.sleep(1);foto('6_escalera');js("document.querySelector('[data-l=\"0\"]').click()");time.sleep(1);foto('7_escalon');cl('le');time.sleep(1);foto('8_pregunta');ok(js("!!document.querySelector('.kb')"),'la escalera pregunta')
-    cl('lk2');cl('m1');time.sleep(3);foto('9_microfono');ok('RECORD_AUDIO' in sh('dumpsys window | grep -i mCurrentFocus')+'RECORD_AUDIO' if 'GrantPermissions' in sh('dumpsys window | grep mCurrentFocus') else False,'Android pregunta por el micrófono')
-    sh(f'pm grant {P} android.permission.RECORD_AUDIO');sh('uiautomator dump /sdcard/u.xml');u=sh('cat /sdcard/u.xml');m=re.search(r'permission_allow_foreground_only_button[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',u)
+    cl('lk2');cl('m1');time.sleep(3);foto('9_microfono');ok('GrantPermissions' in sh('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"'),'Android pregunta por el micrófono')
+    sh('uiautomator dump /sdcard/u.xml');u=sh('cat /sdcard/u.xml');m=re.search(r'permission_allow_foreground_only_button[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',u)
     if m:a=list(map(int,m.groups()));sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}')
     ok(espera("!document.getElementById('mic').hidden",12),'el micrófono escucha');foto('10_oyendo');sh('input keyevent 4');time.sleep(1);ok(js("document.getElementById('dl').open&&!!document.querySelector('.esc')"),'atrás vuelve a la escalera');sh('input keyevent 4');time.sleep(1)
     cl('learn');cl('a3');time.sleep(1);foto('11_escalas');sh('input keyevent 4')
@@ -68,7 +68,7 @@ def todo():
     sh('settings put system accelerometer_rotation 0');sh('settings put system user_rotation 1');time.sleep(3);foto('13_acostado');ok(js("document.documentElement.scrollWidth<=innerWidth"),'acostado cabe');sh('settings put system user_rotation 0');time.sleep(2)
     sh(f'am force-stop {P}');abre();time.sleep(2);ok('Cancion uno' in js("(document.getElementById('sb').click(),document.getElementById('mine').textContent)"),'al cerrar y abrir siguen las canciones')
     # desinstalar: la copia sobrevive
-    sh('input keyevent 4');sh(f'monkey -p {P} --throttle 40 --pct-syskeys 0 --pct-appswitch 0 -s 7 800',t=200);ok('FATAL' not in adb('logcat','-d','-s','AndroidRuntime').decode('utf8','replace'),'800 toques al azar: no se cierra')
+    sh('input keyevent 4');sh(f'monkey -p {P} --throttle 40 --pct-syskeys 0 --pct-appswitch 0 -s 7 800',t=200);ok('Process: '+P not in adb('logcat','-d','-s','AndroidRuntime').decode('utf8','replace'),'800 toques al azar: no se cierra')
     adb('uninstall',P);ok('Cancion uno' in sh('cat "/sdcard/Download/Piano JAT/Piano_JAT_copia.json"'),'al desinstalar queda la copia')
 try:todo()
 except Exception:ok(False,traceback.format_exc()[-900:]);foto('falla')
