@@ -1,5 +1,6 @@
 # Lista de mejoras — Piano JAT
 ## Hechas
+- Buscar canciones solo en páginas gratis y sin cuenta, sin MuseScore (1 ene 2027)
 - Buscar en otros sitios si la canción no está en MuseScore (1 ene 2027)
 - [x] 1 ene 2027: 📁 «Mi carpeta de canciones»: agrega solo las nuevas; cabe una carpeta entera. Pedido de Jorge
 - [x] 1 ene 2027: pantalla completa. Pedido de Jorge

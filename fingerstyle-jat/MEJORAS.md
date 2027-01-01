@@ -2,6 +2,7 @@
 Revisar esta lista antes de cada cambio.
 
 ## Hechas
+- Buscar canciones solo en páginas gratis y sin cuenta, sin MuseScore (1 ene 2027)
 - Buscar en otros sitios si la canción no está en MuseScore (1 ene 2027)
 - [x] 2026-12-26: primera versión (ver BITACORA.md)
 - [x] 2026-12-26: grabaciones MP3 a una sola guitarra, con golpes de caja y mástil
