@@ -1,0 +1,81 @@
+01-01 18:29:27.716  3976  4026 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+01-01 18:29:27.768  3976  4025 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+01-01 18:29:27.769  3976  4035 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+01-01 18:29:29.011  3976  3976 I chromium: [INFO:CONSOLE(39)] "Found a 'popover' attribute. If you are testing the popover API, you must enable Experimental Web Platform Features. If not, note that custom attributes must start with 'data-': https://html.spec.whatwg.org/multipage/dom.html#custom-data-attribute. This usage will *likely cause site breakage* when the popover API ships: https://chromestatus.com/feature/5463833265045504.", source: https://fingerstyle.jat/index.html (39)
+01-01 18:29:36.771  4031  4102 I chromium: [INFO:audio_latency.cc(179)] audioHardwareBufferSize = 2116
+01-01 18:29:51.926  1777  2767 I AiAiCaptions: Would disable com.google.android.apps.miphone.aiai.captions.CaptionsForegroundService (reason: Captions is disabled in device config) but already disabled
+01-01 18:29:55.290   511   577 I ActivityManager: Killing 3864:com.google.android.settings.intelligence/u0a107 (adj 0): change com.google.android.settings.intelligence
+01-01 18:30:35.831   511   577 I ActivityManager: Killing 5534:com.android.nfc/1027 (adj 0): change com.android.nfc
+01-01 18:30:37.894  5682  5682 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:38.084  5711  5711 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:38.170  5731  5731 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:38.284  5752  5752 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:30:40.487   511   577 I ActivityManager: Killing 2691:com.google.android.gm/u0a144 (adj 0): change com.google.android.gm
+01-01 18:30:41.454  4031  4102 I chromium: [INFO:audio_latency.cc(179)] audioHardwareBufferSize = 2116
+01-01 18:30:43.669   511   577 I ActivityManager: Killing 832:com.google.android.permissioncontroller/u0a161 (adj 0): change com.google.android.permissioncontroller
+01-01 18:30:44.505   511   577 I ActivityManager: Killing 4704:com.google.android.settings.intelligence/u0a107 (adj 0): change com.google.android.settings.intelligence
+01-01 18:31:06.465  6623  6623 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:31:06.655  6647  6647 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:31:06.862  6667  6667 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:31:06.947  6686  6686 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:31:07.018  6705  6705 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:31:07.085  6724  6724 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:31:07.151  6743  6743 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:31:21.502  6948  6948 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:31:21.679  6969  6969 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:31:21.747  6988  6988 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:31:21.816  7007  7007 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:31:24.843  3976  6794 I FSJAT   : pedazo 1 de 6 en 10633 ms
+01-01 18:31:32.847  3976  6794 I FSJAT   : pedazo 2 de 6 en 8002 ms
+01-01 18:31:33.591   511  2177 I ActivityManager: Force stopping ec.jat.fingerstyle appid=10174 user=0: from pid 7102
+01-01 18:31:33.595   511  2177 I ActivityManager: Killing 3976:ec.jat.fingerstyle/u0a174 (adj 0): stop ec.jat.fingerstyle due to from pid 7102
+01-01 18:31:33.599   511  2177 I ActivityManager: Killing 4031:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a174i0 (adj 0): isolated not needed
+01-01 18:31:33.599  4031  4031 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 18:31:33.600   511  2177 W ActivityTaskManager: Force removing ActivityRecord{7369132 u0 ec.jat.fingerstyle/.MainActivity} t9 f}}: app died, no saved state
+01-01 18:31:36.127  7124  7170 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+01-01 18:31:36.637  7124  7124 I chromium: [INFO:CONSOLE(39)] "Found a 'popover' attribute. If you are testing the popover API, you must enable Experimental Web Platform Features. If not, note that custom attributes must start with 'data-': https://html.spec.whatwg.org/multipage/dom.html#custom-data-attribute. This usage will *likely cause site breakage* when the popover API ships: https://chromestatus.com/feature/5463833265045504.", source: https://fingerstyle.jat/index.html (39)
+01-01 18:31:49.829  7124  7222 I FSJAT   : pedazo 3 de 6 en 11695 ms
+01-01 18:32:18.942  7124  7295 I FSJAT   : pedazo 4 de 6 en 7486 ms
+01-01 18:32:25.910  7124  7295 I FSJAT   : pedazo 5 de 6 en 6967 ms
+01-01 18:32:32.906  7124  7295 I FSJAT   : pedazo 6 de 6 en 6994 ms
+01-01 18:32:35.575  7124  7295 I FSJAT   : OIDA mmydbwof4cjc en 54 s
+01-01 18:32:42.637  7153  7183 I chromium: [INFO:audio_latency.cc(179)] audioHardwareBufferSize = 2116
+01-01 18:32:49.979   511  1168 I ActivityManager: Force stopping ec.jat.fingerstyle appid=10174 user=0: from pid 7492
+01-01 18:32:49.984   511  1168 I ActivityManager: Killing 7124:ec.jat.fingerstyle/u0a174 (adj 0): stop ec.jat.fingerstyle due to from pid 7492
+01-01 18:32:49.989   511  1168 I ActivityManager: Killing 7153:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a174i1 (adj 0): isolated not needed
+01-01 18:32:49.991   511  1168 W ActivityTaskManager: Force removing ActivityRecord{9e55aa8 u0 ec.jat.fingerstyle/.MainActivity} t10 f}}: app died, no saved state
+01-01 18:32:50.766  7506  7552 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+01-01 18:32:51.427  7506  7506 I chromium: [INFO:CONSOLE(39)] "Found a 'popover' attribute. If you are testing the popover API, you must enable Experimental Web Platform Features. If not, note that custom attributes must start with 'data-': https://html.spec.whatwg.org/multipage/dom.html#custom-data-attribute. This usage will *likely cause site breakage* when the popover API ships: https://chromestatus.com/feature/5463833265045504.", source: https://fingerstyle.jat/index.html (39)
+01-01 18:32:56.045   511   553 I ActivityManager: Force stopping ec.jat.fingerstyle appid=10174 user=-1: deletePackageX
+01-01 18:32:56.046   511   553 I ActivityManager: Killing 7506:ec.jat.fingerstyle/u0a174 (adj 0): stop ec.jat.fingerstyle due to deletePackageX
+01-01 18:32:56.048   511   553 I ActivityManager: Killing 7536:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a174i2 (adj 0): isolated not needed
+01-01 18:32:56.055   511   553 W ActivityTaskManager: Force removing ActivityRecord{f1abae u0 ec.jat.fingerstyle/.MainActivity} t11 f}}: app died, no saved state
+01-01 18:32:56.173   511   577 I ActivityManager: Force stopping ec.jat.fingerstyle appid=10174 user=0: pkg removed
+01-01 18:32:58.931  7702  7744 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+01-01 18:32:59.037   511  2196 I ActivityManager: Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10115; uidState: BTOP; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<null>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null]
+01-01 18:32:59.726  7702  7702 I chromium: [INFO:CONSOLE(39)] "Found a 'popover' attribute. If you are testing the popover API, you must enable Experimental Web Platform Features. If not, note that custom attributes must start with 'data-': https://html.spec.whatwg.org/multipage/dom.html#custom-data-attribute. This usage will *likely cause site breakage* when the popover API ships: https://chromestatus.com/feature/5463833265045504.", source: https://fingerstyle.jat/index.html (39)
+01-01 18:33:03.429  7835  7835 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 18:33:03.451  7835  7835 I AndroidRuntime: Using default boot image
+01-01 18:33:03.451  7835  7835 I AndroidRuntime: Leaving lock profiling enabled
+01-01 18:33:03.841  7835  7835 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-01 18:33:06.803  7835  7835 D AndroidRuntime: Shutting down VM
+01-01 18:33:12.669  7857  7857 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 18:33:12.671  7857  7857 I AndroidRuntime: Using default boot image
+01-01 18:33:12.671  7857  7857 I AndroidRuntime: Leaving lock profiling enabled
+01-01 18:33:12.765  7857  7857 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-01 18:33:12.771  7857  7857 D AndroidRuntime: Shutting down VM
+01-01 18:33:18.377  7702  7878 W FSJAT   : trabajo
+01-01 18:33:18.377  7702  7878 W FSJAT   : java.io.FileNotFoundException: /data/user/0/ec.jat.fingerstyle/no_backup/trabajos/mmydbzcna4zk/crudo.f32: open failed: ENOENT (No such file or directory)
+01-01 18:33:18.377  7702  7878 W FSJAT   : 	at libcore.io.IoBridge.open(IoBridge.java:574)
+01-01 18:33:18.377  7702  7878 W FSJAT   : 	at java.io.RandomAccessFile.<init>(RandomAccessFile.java:289)
+01-01 18:33:18.377  7702  7878 W FSJAT   : 	at ec.jat.fingerstyle.Taller.i(Unknown Source:373)
+01-01 18:33:18.377  7702  7878 W FSJAT   : 	at a.k.run(Unknown Source:187)
+01-01 18:33:18.377  7702  7878 W FSJAT   : 	at java.lang.Thread.run(Thread.java:1012)
+01-01 18:33:18.377  7702  7878 W FSJAT   : Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+01-01 18:33:18.377  7702  7878 W FSJAT   : 	at libcore.io.Linux.open(Native Method)
+01-01 18:33:18.377  7702  7878 W FSJAT   : 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+01-01 18:33:18.377  7702  7878 W FSJAT   : 	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+01-01 18:33:18.377  7702  7878 W FSJAT   : 	at libcore.io.ForwardingOs.open(ForwardingOs.java:563)
+01-01 18:33:18.377  7702  7878 W FSJAT   : 	at android.app.ActivityThread$AndroidOs.open(ActivityThread.java:7810)
+01-01 18:33:18.377  7702  7878 W FSJAT   : 	at libcore.io.IoBridge.open(IoBridge.java:560)
+01-01 18:33:18.377  7702  7878 W FSJAT   : 	... 4 more

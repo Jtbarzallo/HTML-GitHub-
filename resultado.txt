@@ -1,0 +1,37 @@
+OK  la pantalla cabe completa: 393,782,2.75
+OK  ningún botón queda cortado
+OK  suena la canción de muestra (7620.266666666665)
+OK  sigue abierta después de tocar un minuto
+OK  el botón Atrás cierra la hoja
+OK  aprender: abre el micrófono y espera la nota
+OK  la escalera abre
+OK  sin permiso, explica cómo darlo
+OK  abre la pantalla del permiso
+OK  al volver busca sola y encuentra tres carpetas
+OK  solo cuenta partituras de verdad: Encontré 3 partituras. Toca una carpeta para ver lo que tiene. |  | 🎼 Todas juntas | 1 MusicXML · 2 MIDI | 📁 Descargas/Mis partituras | 1 MIDI | 📁 Descargas | 1 MusicXML | 📁 Do
+OK  abre un MIDI de la carpeta: Canción de prueba #1
+OK  y salen sus tres pistas
+OK  abre un MusicXML de la carpeta
+OK  la canción entra en la fila
+OK  separa dos pedazos
+OK  al matar la app no se pierde lo hecho
+OK  al abrir sigue sola desde 2 de 6
+OK  pausar apaga el trabajo
+OK  en pausa no avanza
+OK  pantalla apagada
+OK  avanza con la pantalla apagada
+OK  termina de separar y escuchar con la pantalla apagada
+OK  arma la guitarra y la abre: Prueba jat
+OK  suena la canción nueva
+OK  deja sola la copia en Descargas
+OK  al cerrar y abrir sigue guardada
+cierres: [('13 (OTHER KILLS BY SYSTEM)', '17 (ISOLATED NOT NEEDED)'), ('10 (USER REQUESTED)', '21 (FORCE STOP)'), ('13 (OTHER KILLS BY SYSTEM)', '17 (ISOLATED NOT NEEDED)'), ('10 (USER REQUESTED)', '21 (FORCE STOP)')]
+OK  ningún cierre por error, falta de respuesta o memoria
+OK  la copia sobrevive a desinstalar
+OK  y con ella vuelve la canción
+OK  recibe una canción compartida
+OK  se puede quitar de la fila
+OK  acostado también cabe
+OK  sin caídas
+
+fallas: 0
