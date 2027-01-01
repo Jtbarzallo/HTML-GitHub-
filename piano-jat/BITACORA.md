@@ -2,6 +2,12 @@
 Reglas fijas: todo con respaldo, código liviano, revisar MEJORAS.md antes de cambiar, proponer siempre innovaciones.
 Dirección: https://jtbarzallo.github.io/HTML-GitHub-/piano-jat/ · Copia en Claude: https://claude.ai/artifact/L97gfzP6SQWKnnMdjsryRD (es el mismo contenido, sin la cabecera de index.html)
 
+## 1 ene 2027 (tarde 3): carpetas de canciones
+**Pedido de Jorge (por voz):** carpetas para encontrar mejor las canciones, por artista o por nombre de canción, en orden alfabético, amigable en un teléfono pequeño.
+**Hecho:** «Carpetas de canciones»: dos formas de verlas, buscador que no necesita tildes y ✔ en las que ya tiene. Las pedidas y las suyas van juntas; si no se sabe quién la canta, queda en «Sin artista», al final.
+**Cómo está hecho:** `canciones/catalogo.js` es el mismo código para Piano y Fingerstyle; `canciones/repartir.py` lo pasa junto con la lista. Tablaturas JAT lleva su copia de la lista en su repositorio. Los «Años 80 y 90» pasaron a la carpeta de su artista.
+**Pruebas:** `python3 canciones/prueba.py CARPETA_FOTOS` (320 y 568 puntos de ancho), sin fallas.
+
 ## 1 ene 2027 (tarde 2): cancionero, versión para cantar y lista única de canciones
 - Botón «Letra»: Jorge pega la letra, se reparte por sílabas sobre la melodía y lleva los acordes encima (deducidos de las notas). Cada línea se puede corregir mientras suena.
 - «Completa» o «Para cantar»: calla la nota más alta de la mano derecha (la melodía).

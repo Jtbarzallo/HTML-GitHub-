@@ -6,7 +6,7 @@ const { chromium, devices } = require('playwright'); (async () => {
   await p.goto('http://localhost:8124/'); await es(1500); await p.evaluate(() => FSJ.motor.sonar({ n: [{ s: 5, m: 64, v: .5, voz: 'm' }], d: 100 })); await es(900); await foto('inicio');
   const txt = s => p.textContent(s), va = a => p.click(`[data-a="L:${a}"]`), abre = async k => { await p.click('#bAprender'); await va('lista'); await p.click(`[data-i="${k}"]`); await es(200); };
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'cabe de ancho');
-  await p.click('#bAprender'); await foto('menu'); await va('lista'); await es(200); await foto('lista'); ok(await p.evaluate(() => document.querySelectorAll('#hCuerpo details a').length > 240), 'lista de pedidas'); await p.click('#hCerrar');
+  await p.click('#bAprender'); await foto('menu'); await va('lista'); await es(200); await foto('lista'); await va('carpetas'); await es(200); ok(await p.evaluate(() => document.querySelectorAll('.cat summary').length > 30), 'carpetas de canciones'); await p.click('#hCerrar');
   // esperar cada nota: escala
   for (const k of ['es-do', 'es-mim', 'es-la']) {
     await abre(k); await p.evaluate(() => { FSJ.motor.pos = 0; }); await p.click('#bAprender'); await va('espera'); await es(300); let n = 0, atras = 0, falsos = 0;

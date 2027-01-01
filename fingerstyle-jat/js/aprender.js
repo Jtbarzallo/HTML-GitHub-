@@ -1,7 +1,7 @@
 // Aprender: la canción con tu guitarra (escucha y espera, o a tiempo y marca lo que fallaste), la escalera para leer pentagrama y tablatura, escalas, rasgueos, afinador y cancionero.
 import * as O from './oido.js';
 import { LIBRES, ESCALAS, RASGUEOS, hacer, enBrazo } from './cancionero.js';
-import { PEDIDAS } from './pedidas.js';
+import { PEDIDAS, catalogo } from './pedidas.js';
 import { elegirMelodia } from './digitar.js';
 import { figura } from './analizar.js';
 import { acordeSVG } from './dibujo.js';
@@ -126,10 +126,13 @@ async function micro() { if (Q.mic) { Q.mic = false; late(); O.cerrar(); return 
 const llano = t => ' ' + t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
 const fi = (a, i, t, d) => `<div class="fila"><button class="n" data-a="L:${a}" data-i="${i}">${t}<small>${d}</small></button></div>`;
 async function lista() {
-  const mias = await X.G.lista(), pe = PEDIDAS.map(([a, l]) => { const q = l.map(([t, w]) => { const s = mias.find(s => { const z = llano(s.titulo + ' ' + s.nombre); return w ? w.split(' ').every(k => z.includes(k)) : z.includes(llano(t)); }); return { t, s, b: t + ' ' + a.replace(/\(.*|La La Land|Años.*/, '') }; }); return `<details><summary>${X.esc(a)} <small>${q.length} ${q.length === 1 ? 'canción' : 'canciones'}${q.some(x => x.s) ? ` · tienes ${q.filter(x => x.s).length}` : ''}</small></summary>${q.map(x => x.s ? fi('mia', X.esc(x.s.id), '✔ ' + X.esc(x.t), 'Ya la tienes: toca para abrirla') : `<div class="fila"><a class="n" target="_blank" rel="noopener" href="https://musescore.com/sheetmusic?text=${encodeURIComponent((x.b + ' guitar').trim())}">${X.esc(x.t)}<small>Buscar en MuseScore</small></a></div>`).join('')}</details>`; }).join('');
   X.mostrar('Escalas, rasgueos y canciones', `<p>Al abrir una la escuchas normal con el botón de tocar. Para aprenderla, entra a «Aprender».</p><h3>Canciones listas</h3><p>Cada una trae la melodía con rasgueo, y otra versión solo con el acompañamiento para que cantes.</p>${LIBRES.map(k => `<div class="fila"><button class="n" data-a="L:abre" data-i="li-${k[0]}">${k[1]}<small>${k[2]} · escala de ${ESCALAS.find(e => e[0] === k[8])[1]}</small></button><button class="pild" data-a="L:abre" data-i="li-${k[0]}-canto">Para cantar</button></div>`).join('')}
   <h3>Rasgueos</h3>${RASGUEOS.map(k => fi('abre', 'ra-' + k[0], k[1], k[2])).join('')}<h3>Escalas</h3>${ESCALAS.slice(0, 11).map(k => fi('abre', 'es-' + k[0], k[1], k[3].length < 8 ? 'Cinco notas: la más usada para solos' : 'Sube y baja')).join('')}<details><summary>Más escalas <small>${ESCALAS.length - 11}</small></summary>${ESCALAS.slice(11).map(k => fi('abre', 'es-' + k[0], k[1], 'Sube y baja')).join('')}</details>
-  <h3>Canciones que pediste</h3><p>Tienen derechos de autor, por eso no vienen incluidas. Toca una para buscarla y bájala en MusicXML, MIDI o Guitar Pro. ${X.G.JAT ? 'Al volver, la encuentras en «Canciones», en tus carpetas.' : 'Después ábrela en «Canciones».'} Algunas páginas cobran.</p>${pe}`);
+  <h3>Canciones que pediste</h3><p>Están en carpetas, por artista o por canción, de la A a la Z.</p><button class="gr cian" data-a="L:carpetas">📁 Carpetas de canciones</button>`);
+}
+async function carpetas() {
+  const l = await X.G.lista(); X.mostrar('Carpetas de canciones', `<div id="kCat"></div><p>Las que tienen ✔ ya están guardadas y se abren al tocarlas. Las demás tienen derechos de autor y no vienen incluidas: toca una para buscarla y bájala en MusicXML, MIDI o Guitar Pro. ${X.G.JAT ? 'Al volver, la encuentras en «Canciones», en tus carpetas.' : 'Después ábrela en «Canciones».'} Algunas páginas cobran.</p>`);
+  catalogo($('kCat'), { pedidas: PEDIDAS, mias: l.map(c => ({ t: c.titulo, n: c.nombre, id: c.id })), modo: X.G.pref('cat') || 'a', alModo: m => X.G.pref('cat', m), abrir: async m => { await X.abreMia(m.id); $('hojaInf').close(); }, buscar: (t, a) => open('https://musescore.com/sheetmusic?text=' + encodeURIComponent((t + ' ' + a + ' guitar').replace(/ +/g, ' ')), '_blank', 'noopener') });
 }
 
 // —— Cancionero: la letra en su lugar ——
@@ -157,7 +160,7 @@ function version(canto) { const id = X.S.id, t = X.motor.pos; if (/^li-/.test(id
 export async function clic(a, i) {
   const M = X.motor; if (a === 'menu') return menu(); if (a === 'espera' || a === 'tiempo') return practicar(a); if (a === 'afinar') return afinar(); if (a === 'calibra') return calibra(); if (a === 'suena') { if (afi) afi.calla = 1e9; X.suena(AF[i], +i); setTimeout(() => { if (afi) { afi.calla = 0; afi.v = []; } }, 2600); return; }
   if (a === 'escalera') return escalera(); if (a === 'escalon') return escalon(+i); if (a === 'oirlas') return Q.ver.forEach((n, k) => setTimeout(() => X.suena(n.m, n.s), k * 700)); if (a === 'empieza') return empieza(); if (a === 'dedo') { const [s, f] = i.split('.').map(Number); return responde(AF[s] + f); } if (a === 'pista') { const n = Q.n[Q.i]; Q.pista = true; return dibuja(`Está ${donde(n)}. Mira la tablatura: ya sale la cuerda y el traste.`); } if (a === 'mic') return micro();
-  if (a === 'lista') return lista(); if (a === 'abre') { X.abreClave(i); $('hojaInf').close(); return X.avisar('Lista. Toca ▶ para oírla, o «Aprender» para practicarla'); } if (a === 'mia') { await X.abreMia(i); return $('hojaInf').close(); }
+  if (a === 'lista') return lista(); if (a === 'carpetas') return carpetas(); if (a === 'abre') { X.abreClave(i); $('hojaInf').close(); return X.avisar('Lista. Toca ▶ para oírla, o «Aprender» para practicarla'); } if (a === 'mia') { await X.abreMia(i); return $('hojaInf').close(); }
   if (a === 'letra') return letra(); if (a === 'pega') return pega(); if (a === 'guarda') { const l = colocar($('lt').value, melodia(), s => M.tick(s)); X.G.pref(clave(X.S.id), l); X.S.c.letra = X.S.c.letra0 || []; ponerLetra(X.S.c, X.S.id); X.S.hk = null; X.pinta(); return letra(); }
   if (a === 'completa' || a === 'cantar') return version(a === 'cantar'); if (a === 'tocar') return X.tocar(); if (a === 'linea') { X.S.pisada = null; await M.ir(can.l[i].t); can.k = -1; return cada(M.ahora()); }
   if (a === 'ahora') { const k = can.k + (M.on ? 1 : 0), x = can.l[Math.max(0, Math.min(can.l.length - 1, M.on ? k : can.k))]; if (!x) return; x.t = Math.round(M.ahora()); X.G.pref(clave(X.S.id), can.l); ponerLetra(X.S.c, X.S.id); can.k = -1; return cada(x.t); }

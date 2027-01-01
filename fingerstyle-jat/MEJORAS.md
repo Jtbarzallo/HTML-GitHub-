@@ -9,6 +9,8 @@ Revisar esta lista antes de cada cambio.
 
 - [x] 2027-01-01: Aprender (escalera, escalas, rasgueos, afinador, cancionero, marcar en rojo, velocidad que sube sola) y botón «Grande». Pedido de Jorge
 
+- [x] 1 ene 2027: 📁 «Carpetas de canciones», por artista o por canción, de la A a la Z y con buscador. Pedido de Jorge
+
 ## Pendientes
 - [ ] Distinguir mejor un acorde equivocado parecido al correcto
 - [ ] Tarjetas de figuras de acordes para aprenderlas de memoria (propuesta)

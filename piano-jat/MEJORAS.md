@@ -7,8 +7,9 @@
 - [x] 1 ene 2027: aplicación para Android. Pedido de Jorge
 - [x] 1 ene 2027: escalera para aprender a leer partituras; escalas con canciones, por mano y juntas. Pedido de Jorge
 - [x] 1 ene 2027: cancionero con letra pegada y versión para cantar. Pedido de Jorge
+- [x] 1 ene 2027: 📁 «Carpetas de canciones», por artista o por canción, de la A a la Z y con buscador. Pedido de Jorge
 ## Pendientes
 - [ ] Decir en qué escala está cada canción suya (propuesta)
 - [ ] Escalas menores armónicas y melódicas (propuesta)
 - [ ] Que abra sin internet en el iPhone (en Android ya) (propuesta)
-- [ ] Buscar por nombre en «Mis canciones» (propuesta)
+- [x] Buscar por nombre en «Mis canciones»: está en las carpetas

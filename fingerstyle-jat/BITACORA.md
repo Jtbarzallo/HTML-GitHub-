@@ -2,6 +2,12 @@
 
 > Regla fija de Jorge para todas las aplicaciones: estar a la vanguardia, proponer mejoras, código liviano, respaldo de todo, pruebas duras antes de entregar.
 
+## 1 ene 2027 — Carpetas de canciones
+**Pedido de Jorge (por voz):** carpetas para encontrar mejor las canciones, por artista o por nombre de canción, en orden alfabético, amigable en un teléfono pequeño.
+**Hecho:** «Carpetas de canciones»: dos formas de verlas, buscador que no necesita tildes y ✔ en las que ya tiene. Las pedidas y las suyas van juntas; si no se sabe quién la canta, queda en «Sin artista», al final.
+**Cómo está hecho:** `canciones/catalogo.js` es el mismo código para Piano y Fingerstyle; `canciones/repartir.py` lo pasa junto con la lista. Tablaturas JAT lleva su copia de la lista en su repositorio. Los «Años 80 y 90» pasaron a la carpeta de su artista.
+**Pruebas:** `python3 canciones/prueba.py CARPETA_FOTOS` (320 y 568 puntos de ancho), sin fallas.
+
 ## 1 ene 2027 — Aprender: escucha la guitarra, escalera, rasgueos, afinador y cancionero
 **Pedidos de Jorge (por voz):** lo mismo que Piano JAT para guitarra, con pentagrama y tablatura juntos y grandes; que la nota avance solo si suena la cuerda; calibrar; que grabe y marque en rojo lo fallado; que la velocidad suba sola; menos botones y alto contraste; rasgueo siempre que se pueda; canciones para escuchar normal o aprender; cancionero donde él pega la letra; dos versiones (completa y solo acompañamiento). Cada canción que pida va a Piano JAT y aquí.
 **Hecho:** botón «Aprender» (`js/aprender.js`, `js/oido.js`, `js/cancionero.js`) y botón «Grande». Siete canciones de dominio público con melodía y rasgueo, cada una con versión para cantar; 24 escalas y 2 pentatónicas; 5 rasgueos.
